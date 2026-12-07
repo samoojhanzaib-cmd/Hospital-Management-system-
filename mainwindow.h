@@ -34,6 +34,7 @@ private slots:
 
 private:
     QWidget *buildHeader();
+    QWidget *buildPatientsPage();
     QWidget *buildMetric(const QString &caption, QLabel *&valueLabel);
 
     Ui::MainWindow *ui;

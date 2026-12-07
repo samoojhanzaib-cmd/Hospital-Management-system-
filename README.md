@@ -43,7 +43,9 @@ Delete the three files to start again with the sample data.
 | `doctortab.h/.cpp` | The Doctors screen |
 | `appointmenttab.h/.cpp` | The Appointments screen |
 | `patientform.h/.cpp/.ui` | The Patients screen |
-| `uihelpers.h` | Small helpers shared by the screens (reading an ID box, table setup) |
+| `uihelpers.h` | Small helpers shared by the screens (buttons, cards, labels, reading an ID box, table setup) |
+| `style/app.qss` | The whole look of the app: colours, fonts, buttons, inputs, tables, tabs, dialogs |
+| `resources.qrc` | Compiles `style/app.qss` and its icon into the program, so the look loads from any folder |
 | `mainwindow.h/.cpp/.ui` | The main window with the three tabs and the status bar |
 | `main.cpp` | Loads all data, then opens the main window |
 | `hospital0.cpp` | The original console version of the patient module (not part of the Qt build) |
@@ -67,6 +69,20 @@ appointments.txt  1001|1|101|2026-12-14|10:00
 Blank lines are ignored. Damaged lines (wrong number of fields, bad ID,
 bad date...) are skipped, and a message box lists them when the program
 starts.
+
+## Styling
+
+All styling lives in `style/app.qss`. Screens pick a look by setting a
+property instead of writing their own styles, for example:
+
+```cpp
+button->setProperty("variant", "primary");   // or "secondary", "danger", "ghost"
+label->setProperty("role", "cardTitle");      // see the list at the top of app.qss
+```
+
+`makeButton()`, `makeLabel()` and `makeCard()` in `uihelpers.h` do this
+for you. Plain widgets with no property (like the ones in
+`patientform.ui`) still get the base look automatically.
 
 ## Wiring up the Patients tab (for Jhanzeb)
 

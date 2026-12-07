@@ -32,7 +32,7 @@ MainWindow::MainWindow(QWidget *parent)
     doctorTab = new DoctorTab;
     appointmentTab = new AppointmentTab;
 
-    tabs->addTab(new PatientForm, "Patients");   // Jhanzeb's patient module
+    tabs->addTab(buildPatientsPage(), "Patients");   // Jhanzeb's patient module
     tabs->addTab(doctorTab, "Doctors");
     tabs->addTab(appointmentTab, "Appointments");
 
@@ -71,6 +71,27 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+// Puts the patient screen (patientform.ui) inside the same kind of card as
+// the other tabs. PatientForm itself is unchanged.
+QWidget *MainWindow::buildPatientsPage()
+{
+    QFrame *card = makeCard();
+    QVBoxLayout *cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(20, 18, 20, 18);
+    cardLayout->setSpacing(10);
+    cardLayout->addWidget(makeLabel("Patient records", "cardTitle"));
+    cardLayout->addWidget(makeLabel("Add, view, search, update and delete patients.",
+                                    "cardSubtitle"));
+    cardLayout->addWidget(makeDivider());
+    cardLayout->addWidget(new PatientForm, 1);
+
+    QWidget *page = new QWidget;
+    QVBoxLayout *pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(22, 20, 22, 20);
+    pageLayout->addWidget(card);
+    return page;
 }
 
 // Logo, title and today's date on the left; live record counts on the right

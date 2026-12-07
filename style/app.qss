@@ -395,8 +395,19 @@ QTableCornerButton::section {
     border: none;
 }
 
-/* Jhanzeb's Patients table is placed directly on the page, so give
-   plain tables a frame of their own */
+/* ---------- Patients screen (patientform.ui) ----------
+   Its widgets have fixed sizes from Qt Designer (26px tall inputs), so
+   they get slimmer padding to keep text from being clipped. */
+QWidget#PatientForm QLineEdit,
+QWidget#PatientForm QComboBox,
+QWidget#PatientForm QSpinBox {
+    padding: 1px 8px;
+}
+
+QWidget#PatientForm QPushButton {
+    padding: 4px 12px;
+}
+
 QTableWidget#PatientTable {
     border: 1px solid #E2E7EE;
     border-radius: 10px;
@@ -484,7 +495,6 @@ QMessageBox {
 QMessageBox QLabel {
     color: #0F1B2D;
     font-size: 10pt;
-    min-width: 300px;
 }
 
 QMessageBox QPushButton {

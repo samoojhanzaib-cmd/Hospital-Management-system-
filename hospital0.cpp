@@ -1,14 +1,7 @@
 #include <iostream>
 #include <string>
+#include "data.h"   // struct Patient is shared with the Qt app
 using namespace std;
-
-// One patient's record: four pieces of data grouped together
-struct Patient {
-    int id;
-    string name;
-    int age;
-    string disease;
-};
 
 // Global array and counter, so every function can use them
 Patient patients[100];   // room for 100 patients

@@ -8,6 +8,7 @@ CONFIG += c++17
 
 SOURCES += \
     database.cpp \
+    doctors.cpp \
     main.cpp \
     mainwindow.cpp \
     patientform.cpp
@@ -15,6 +16,7 @@ SOURCES += \
 HEADERS += \
     data.h \
     database.h \
+    doctors.h \
     mainwindow.h \
     patientform.h
 

@@ -31,6 +31,13 @@ FORMS += \
     mainwindow.ui \
     patientform.ui
 
+# The stylesheet and its images are compiled into the program
+RESOURCES += \
+    resources.qrc
+
+OTHER_FILES += \
+    style/app.qss
+
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin

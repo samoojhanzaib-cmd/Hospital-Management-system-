@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/style">
+        <file alias="app.qss">style/app.qss</file>
+        <file alias="chevron-down.png">style/chevron-down.png</file>
+    </qresource>
+</RCC>

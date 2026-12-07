@@ -9,10 +9,11 @@ class QComboBox;
 class QDateEdit;
 class QLabel;
 class QLineEdit;
+class QStackedWidget;
 class QTableWidget;
 
-// The "Appointments" tab: book, reschedule and cancel appointments on the
-// left, and a searchable table of every appointment on the right.
+// The "Appointments" tab: a booking card on the left (book, reschedule,
+// cancel) and a searchable appointment schedule on the right.
 class AppointmentTab : public QWidget
 {
     Q_OBJECT
@@ -37,18 +38,25 @@ private slots:
     void onSearch();
     void onShowAll();
     void onRowClicked(int row, int column);
+    void onSearchModeChanged(int index);
     void updatePatientInfo();
     void updateDoctorInfo();
     void updateSlotHints();      // marks time slots the chosen doctor already has
 
 private:
+    QWidget *buildFormCard();
+    QWidget *buildScheduleCard();
     void refreshTable();
     void showRows(const int indexes[], int count);
-    void showMessage(const QString& text);
+    void showFeedback(const QString &text);
+    void setEditing(int appointmentId);   // 0 = booking a new appointment
     string selectedDate() const;
     string selectedTime() const;
     string today() const;
 
+    int editingId;                        // appointment loaded into the form, or 0
+
+    QLabel *modeBadge;
     QLineEdit *appointmentIdEdit;
     QLineEdit *patientIdEdit;
     QLabel *patientInfoLabel;
@@ -56,11 +64,12 @@ private:
     QLabel *doctorInfoLabel;
     QDateEdit *dateEdit;
     QComboBox *timeBox;
-    QLabel *messageLabel;
+    QLabel *feedbackLabel;
 
     QComboBox *searchByBox;
     QLineEdit *searchEdit;
     QLabel *countLabel;
+    QStackedWidget *tableStack;           // the table, or an empty-state message
     QTableWidget *table;
 };
 

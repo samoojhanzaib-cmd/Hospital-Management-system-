@@ -87,6 +87,17 @@ bool updateDoctor(Doctor doctor, string& error)
     return true;
 }
 
+int nextDoctorId()
+{
+    int biggest = 100;
+    for (int i = 0; i < doctorCount; i++) {
+        if (doctors[i].id > biggest) {
+            biggest = doctors[i].id;
+        }
+    }
+    return biggest + 1;
+}
+
 int countAppointmentsForDoctor(int doctorId)
 {
     int count = 0;

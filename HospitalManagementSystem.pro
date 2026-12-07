@@ -10,6 +10,7 @@ SOURCES += \
     appointments.cpp \
     database.cpp \
     doctors.cpp \
+    doctortab.cpp \
     main.cpp \
     mainwindow.cpp \
     patientform.cpp
@@ -19,8 +20,10 @@ HEADERS += \
     data.h \
     database.h \
     doctors.h \
+    doctortab.h \
     mainwindow.h \
-    patientform.h
+    patientform.h \
+    uihelpers.h
 
 FORMS += \
     mainwindow.ui \

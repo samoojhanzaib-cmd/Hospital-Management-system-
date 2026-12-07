@@ -18,6 +18,9 @@ bool validateDoctor(const Doctor& doctor, string& error);
 bool addDoctor(Doctor doctor, string& error);
 bool updateDoctor(Doctor doctor, string& error);   // finds the doctor by doctor.id
 
+// Suggests an unused ID: one more than the biggest ID so far (101 if empty)
+int nextDoctorId();
+
 // How many appointments are booked with this doctor
 int countAppointmentsForDoctor(int doctorId);
 

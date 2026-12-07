@@ -27,6 +27,17 @@ int findPatientClash(int patientId, const string& date, const string& time, int 
     return -1;
 }
 
+int nextAppointmentId()
+{
+    int biggest = 1000;
+    for (int i = 0; i < appointmentCount; i++) {
+        if (appointments[i].id > biggest) {
+            biggest = appointments[i].id;
+        }
+    }
+    return biggest + 1;
+}
+
 string patientNameFor(int patientId)
 {
     int index = findPatientIndex(patientId);

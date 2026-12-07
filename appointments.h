@@ -34,6 +34,9 @@ bool cancelAppointment(int id, string& error);
 // returns how many matched. 'results' needs room for MAX_APPOINTMENTS.
 int searchAppointments(int searchBy, const string& query, int results[]);
 
+// Suggests an unused ID: one more than the biggest ID so far (1001 if empty)
+int nextAppointmentId();
+
 // Names for showing in tables ("Unknown" if the record no longer exists)
 string patientNameFor(int patientId);
 string doctorNameFor(int doctorId);

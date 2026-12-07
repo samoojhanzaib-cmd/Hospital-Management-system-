@@ -6,6 +6,7 @@
 class QLabel;
 class QTabWidget;
 class DoctorTab;
+class AppointmentTab;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -24,11 +25,13 @@ public:
 
 private slots:
     void updateStatusBar();       // record counts at the bottom of the window
+    void onTabChanged(int index);
 
 private:
     Ui::MainWindow *ui;
     QTabWidget *tabs;
     DoctorTab *doctorTab;
+    AppointmentTab *appointmentTab;
     QLabel *countsLabel;
 };
 #endif // MAINWINDOW_H

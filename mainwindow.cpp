@@ -5,6 +5,7 @@
 #include <QStatusBar>
 #include <QTabWidget>
 
+#include "appointmenttab.h"
 #include "database.h"
 #include "doctortab.h"
 #include "patientform.h"
@@ -20,9 +21,11 @@ MainWindow::MainWindow(QWidget *parent)
     // One tab per module
     tabs = new QTabWidget(this);
     doctorTab = new DoctorTab;
+    appointmentTab = new AppointmentTab;
 
     tabs->addTab(new PatientForm, "Patients");   // Jhanzeb's patient module
     tabs->addTab(doctorTab, "Doctors");
+    tabs->addTab(appointmentTab, "Appointments");
     setCentralWidget(tabs);
 
     // Record counts and data folder in the status bar
@@ -30,9 +33,23 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->addPermanentWidget(countsLabel);
     statusBar()->showMessage("Data folder: " + QString::fromStdString(getDataFolder()));
 
+    // Appointments show doctor names (and deleting a doctor can cancel
+    // appointments), so the appointment table is redrawn when doctors change.
+    connect(doctorTab, &DoctorTab::doctorsChanged, appointmentTab, &AppointmentTab::refreshAll);
     connect(doctorTab, &DoctorTab::doctorsChanged, this, &MainWindow::updateStatusBar);
-    connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::updateStatusBar);
+    connect(appointmentTab, &AppointmentTab::appointmentsChanged, this, &MainWindow::updateStatusBar);
+    connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
 
+    updateStatusBar();
+}
+
+// Patients can change on their own tab, so the appointment tab (which shows
+// patient names) is refreshed every time it is opened.
+void MainWindow::onTabChanged(int index)
+{
+    if (tabs->widget(index) == appointmentTab) {
+        appointmentTab->refreshAll();
+    }
     updateStatusBar();
 }
 

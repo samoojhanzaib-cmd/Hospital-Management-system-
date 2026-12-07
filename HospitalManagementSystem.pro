@@ -8,6 +8,7 @@ CONFIG += c++17
 
 SOURCES += \
     appointments.cpp \
+    appointmenttab.cpp \
     database.cpp \
     doctors.cpp \
     doctortab.cpp \
@@ -17,6 +18,7 @@ SOURCES += \
 
 HEADERS += \
     appointments.h \
+    appointmenttab.h \
     data.h \
     database.h \
     doctors.h \

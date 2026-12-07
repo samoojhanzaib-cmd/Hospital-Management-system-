@@ -5,7 +5,6 @@
 // from style/app.qss; these helpers only tag widgets with the property
 // names that stylesheet understands (role, variant, tone).
 
-#include <QFrame>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -39,16 +38,16 @@ inline void setTone(QWidget* widget, const char* tone)
     repolish(widget);
 }
 
-// variant: "primary", "secondary", "danger" or "ghost"
-inline QPushButton* makeButton(const QString& text, const char* variant)
+// variant: "primary" (the main action), "danger" (deletes something)
+// or "" for a normal button
+inline QPushButton* makeButton(const QString& text, const char* variant = "")
 {
     QPushButton* button = new QPushButton(text);
     button->setProperty("variant", variant);
-    button->setCursor(Qt::PointingHandCursor);
     return button;
 }
 
-// A label with a stylesheet role such as "cardTitle" or "hint"
+// A label with a stylesheet role such as "hint" or "feedback"
 inline QLabel* makeLabel(const QString& text, const char* role)
 {
     QLabel* label = new QLabel(text);
@@ -56,21 +55,6 @@ inline QLabel* makeLabel(const QString& text, const char* role)
     return label;
 }
 
-// A white rounded panel that groups related controls
-inline QFrame* makeCard()
-{
-    QFrame* card = new QFrame;
-    card->setProperty("role", "card");
-    return card;
-}
-
-// A 1px horizontal line
-inline QFrame* makeDivider()
-{
-    QFrame* line = new QFrame;
-    line->setProperty("role", "divider");
-    return line;
-}
 
 // Reads a whole-number ID (greater than zero) from a text box.
 // Shows a warning and returns false if the box is empty, has letters in it,
@@ -110,13 +94,11 @@ inline void setUpTable(QTableWidget* table, const QStringList& headers)
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setAlternatingRowColors(true);
-    table->setShowGrid(false);
+    table->setShowGrid(true);
     table->setWordWrap(false);   // long names end in "..." instead of a squashed second line
-    table->setFrameShape(QFrame::NoFrame);
     table->setFocusPolicy(Qt::NoFocus);
-    table->setMouseTracking(true);  // enables the row hover colour
     table->verticalHeader()->setVisible(false);
-    table->verticalHeader()->setDefaultSectionSize(40);
+    table->verticalHeader()->setDefaultSectionSize(28);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     table->horizontalHeader()->setHighlightSections(false);
     table->horizontalHeader()->setStretchLastSection(true);

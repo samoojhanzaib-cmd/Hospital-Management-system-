@@ -15,8 +15,8 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
-// The main window: a header with live record counts, one tab per module
-// (Patients, Doctors, Appointments) and a status bar for feedback.
+// The main window: one tab per module (Patients, Doctors, Appointments)
+// and a status bar with record counts and short feedback messages.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -29,22 +29,16 @@ public slots:
     void showStatus(const QString &message);   // short message in the status bar
 
 private slots:
-    void updateSummary();                      // refreshes the header counts
+    void updateCounts();                       // record counts in the status bar
     void onTabChanged(int index);
 
 private:
-    QWidget *buildHeader();
     QWidget *buildPatientsPage();
-    QWidget *buildMetric(const QString &caption, QLabel *&valueLabel);
 
     Ui::MainWindow *ui;
     QTabWidget *tabs;
     DoctorTab *doctorTab;
     AppointmentTab *appointmentTab;
-
-    QLabel *patientsValue;
-    QLabel *doctorsValue;
-    QLabel *appointmentsValue;
-    QLabel *upcomingValue;
+    QLabel *countsLabel;
 };
 #endif // MAINWINDOW_H

@@ -1,8 +1,10 @@
 #include "doctortab.h"
 
-#include <QColor>
 #include <QComboBox>
 #include <QDate>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -23,25 +25,15 @@ static const int COL_SPECIALIZATION = 2;
 static const int COL_PHONE = 3;
 static const int COL_UPCOMING = 4;
 
-// Adds "Label" above a field, the way modern forms are laid out
-static void addField(QVBoxLayout *layout, const QString &label, QWidget *field)
-{
-    QVBoxLayout *pair = new QVBoxLayout;
-    pair->setSpacing(5);
-    pair->addWidget(makeLabel(label, "fieldLabel"));
-    pair->addWidget(field);
-    layout->addLayout(pair);
-}
-
 DoctorTab::DoctorTab(QWidget *parent)
     : QWidget(parent)
     , editingId(0)
 {
     QHBoxLayout *page = new QHBoxLayout(this);
-    page->setContentsMargins(22, 20, 22, 20);
-    page->setSpacing(18);
-    page->addWidget(buildFormCard());
-    page->addWidget(buildDirectoryCard(), 1);
+    page->setContentsMargins(10, 10, 10, 10);
+    page->setSpacing(10);
+    page->addWidget(buildFormBox());
+    page->addWidget(buildListBox(), 1);
 
     refreshTable();
     onClear();
@@ -51,16 +43,10 @@ DoctorTab::DoctorTab(QWidget *parent)
 //  Layout
 // ---------------------------------------------------------------------
 
-QWidget *DoctorTab::buildFormCard()
+QWidget *DoctorTab::buildFormBox()
 {
-    QFrame *card = makeCard();
-    card->setFixedWidth(340);
-
-    modeBadge = makeLabel("NEW", "badge");
-    QHBoxLayout *titleRow = new QHBoxLayout;
-    titleRow->addWidget(makeLabel("Doctor details", "cardTitle"));
-    titleRow->addStretch(1);
-    titleRow->addWidget(modeBadge);
+    formBox = new QGroupBox("New doctor");
+    formBox->setFixedWidth(330);
 
     idEdit = new QLineEdit;
     idEdit->setObjectName("doctorIdEdit");
@@ -82,42 +68,42 @@ QWidget *DoctorTab::buildFormCard()
     phoneEdit->setObjectName("doctorPhoneEdit");
     phoneEdit->setPlaceholderText("e.g. 0300-1234567");
 
+    QFormLayout *form = new QFormLayout;
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setVerticalSpacing(8);
+    form->addRow("Doctor ID:", idEdit);
+    form->addRow("Name:", nameEdit);
+    form->addRow("Specialization:", specializationBox);
+    form->addRow("Phone:", phoneEdit);
+
     QPushButton *addButton = makeButton("Add Doctor", "primary");
-    QPushButton *updateButton = makeButton("Update", "secondary");
+    QPushButton *updateButton = makeButton("Update");
     QPushButton *deleteButton = makeButton("Delete", "danger");
-    QPushButton *clearButton = makeButton("Clear / New", "ghost");
+    QPushButton *clearButton = makeButton("Clear / New");
     addButton->setDefault(true);
     addButton->setToolTip("Save the form as a new doctor");
     updateButton->setToolTip("Save changes to the doctor with this ID");
     deleteButton->setToolTip("Remove the doctor with this ID");
     clearButton->setToolTip("Empty the form to add a new doctor");
 
-    QHBoxLayout *editRow = new QHBoxLayout;
-    editRow->setSpacing(8);
-    editRow->addWidget(updateButton);
-    editRow->addWidget(deleteButton);
+    QGridLayout *buttons = new QGridLayout;
+    buttons->setSpacing(6);
+    buttons->addWidget(addButton, 0, 0);
+    buttons->addWidget(updateButton, 0, 1);
+    buttons->addWidget(deleteButton, 1, 0);
+    buttons->addWidget(clearButton, 1, 1);
+
+    QLabel *hint = makeLabel("Click a doctor in the list to edit or delete it.", "hint");
+    hint->setWordWrap(true);
 
     feedbackLabel = makeLabel("", "feedback");
     feedbackLabel->setWordWrap(true);
 
-    QLabel *subtitle = makeLabel("Add a new doctor, or click one in the directory to edit it.",
-                                 "cardSubtitle");
-    subtitle->setWordWrap(true);
-
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 18, 20, 18);
-    layout->setSpacing(14);
-    layout->addLayout(titleRow);
-    layout->addWidget(subtitle);
-    layout->addWidget(makeDivider());
-    addField(layout, "Doctor ID", idEdit);
-    addField(layout, "Full name", nameEdit);
-    addField(layout, "Specialization", specializationBox);
-    addField(layout, "Phone", phoneEdit);
-    layout->addSpacing(4);
-    layout->addWidget(addButton);
-    layout->addLayout(editRow);
-    layout->addWidget(clearButton);
+    QVBoxLayout *layout = new QVBoxLayout(formBox);
+    layout->setSpacing(10);
+    layout->addLayout(form);
+    layout->addLayout(buttons);
+    layout->addWidget(hint);
     layout->addWidget(feedbackLabel);
     layout->addStretch(1);
 
@@ -125,36 +111,30 @@ QWidget *DoctorTab::buildFormCard()
     connect(updateButton, &QPushButton::clicked, this, &DoctorTab::onUpdate);
     connect(deleteButton, &QPushButton::clicked, this, &DoctorTab::onDelete);
     connect(clearButton, &QPushButton::clicked, this, &DoctorTab::onClear);
-    return card;
+    return formBox;
 }
 
-QWidget *DoctorTab::buildDirectoryCard()
+QWidget *DoctorTab::buildListBox()
 {
-    QFrame *card = makeCard();
+    QGroupBox *box = new QGroupBox("Doctors");
 
-    countLabel = makeLabel("", "cardSubtitle");
-    QHBoxLayout *titleRow = new QHBoxLayout;
-    titleRow->addWidget(makeLabel("Doctor directory", "cardTitle"));
-    titleRow->addStretch(1);
-    titleRow->addWidget(countLabel);
-
-    // ---------- Search strip ----------
+    // ---------- Search row ----------
     searchByBox = new QComboBox;
     searchByBox->setObjectName("doctorSearchByBox");
     searchByBox->addItem("Specialization", SEARCH_DOCTOR_BY_SPECIALIZATION);
     searchByBox->addItem("Name", SEARCH_DOCTOR_BY_NAME);
     searchByBox->addItem("Doctor ID", SEARCH_DOCTOR_BY_ID);
-    searchByBox->setFixedWidth(160);
 
     searchEdit = new QLineEdit;
     searchEdit->setObjectName("doctorSearchEdit");
     searchEdit->setClearButtonEnabled(true);
 
-    QPushButton *searchButton = makeButton("Search", "secondary");
-    QPushButton *showAllButton = makeButton("Show all", "ghost");
+    QPushButton *searchButton = makeButton("Search");
+    QPushButton *showAllButton = makeButton("Show all");
 
     QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->setSpacing(8);
+    searchRow->setSpacing(6);
+    searchRow->addWidget(new QLabel("Search by:"));
     searchRow->addWidget(searchByBox);
     searchRow->addWidget(searchEdit, 1);
     searchRow->addWidget(searchButton);
@@ -163,7 +143,7 @@ QWidget *DoctorTab::buildDirectoryCard()
     // ---------- Table ----------
     table = new QTableWidget;
     table->setObjectName("doctorTable");
-    setUpTable(table, { "ID", "NAME", "SPECIALIZATION", "PHONE", "UPCOMING" });
+    setUpTable(table, { "ID", "Name", "Specialization", "Phone", "Upcoming" });
     QHeaderView *header = table->horizontalHeader();
     header->setStretchLastSection(false);
     header->setSectionResizeMode(COL_ID, QHeaderView::Fixed);
@@ -171,32 +151,26 @@ QWidget *DoctorTab::buildDirectoryCard()
     header->setSectionResizeMode(COL_SPECIALIZATION, QHeaderView::Stretch);
     header->setSectionResizeMode(COL_PHONE, QHeaderView::Fixed);
     header->setSectionResizeMode(COL_UPCOMING, QHeaderView::Fixed);
-    table->setColumnWidth(COL_ID, 72);
-    table->setColumnWidth(COL_PHONE, 150);
-    table->setColumnWidth(COL_UPCOMING, 110);
+    table->setColumnWidth(COL_ID, 60);
+    table->setColumnWidth(COL_PHONE, 130);
+    table->setColumnWidth(COL_UPCOMING, 80);
+    table->horizontalHeaderItem(COL_UPCOMING)->setToolTip("Appointments from today onwards");
 
     // Shown instead of the table when there are no doctors at all
-    QWidget *empty = new QWidget;
-    QVBoxLayout *emptyLayout = new QVBoxLayout(empty);
-    emptyLayout->addStretch(1);
-    QLabel *emptyTitle = makeLabel("No doctors yet", "emptyTitle");
-    QLabel *emptyText = makeLabel("Add the first doctor with the form on the left.", "emptyText");
-    emptyTitle->setAlignment(Qt::AlignCenter);
-    emptyText->setAlignment(Qt::AlignCenter);
-    emptyLayout->addWidget(emptyTitle);
-    emptyLayout->addWidget(emptyText);
-    emptyLayout->addStretch(1);
+    QLabel *empty = makeLabel("No doctors yet. Add one with the form on the left.", "hint");
+    empty->setAlignment(Qt::AlignCenter);
 
     tableStack = new QStackedWidget;
     tableStack->addWidget(table);
     tableStack->addWidget(empty);
 
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 18, 20, 12);
-    layout->setSpacing(14);
-    layout->addLayout(titleRow);
+    countLabel = makeLabel("", "hint");
+
+    QVBoxLayout *layout = new QVBoxLayout(box);
+    layout->setSpacing(8);
     layout->addLayout(searchRow);
     layout->addWidget(tableStack, 1);
+    layout->addWidget(countLabel);
 
     connect(searchButton, &QPushButton::clicked, this, &DoctorTab::onSearch);
     connect(searchEdit, &QLineEdit::returnPressed, this, &DoctorTab::onSearch);
@@ -205,7 +179,7 @@ QWidget *DoctorTab::buildDirectoryCard()
     connect(searchByBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &DoctorTab::onSearchModeChanged);
     onSearchModeChanged(0);
-    return card;
+    return box;
 }
 
 // ---------------------------------------------------------------------
@@ -229,21 +203,18 @@ void DoctorTab::showRows(const int indexes[], int count)
             }
         }
 
-        setCell(table, row, COL_ID, QString::number(d.id))->setForeground(QColor("#8592A3"));
+        setCell(table, row, COL_ID, QString::number(d.id));
         setCell(table, row, COL_NAME, toQ(d.name));
         setCell(table, row, COL_SPECIALIZATION, toQ(d.specialization));
         setCell(table, row, COL_PHONE, toQ(d.phone));
-        QTableWidgetItem *upcomingItem = setCell(table, row, COL_UPCOMING,
-                                                 upcoming == 0 ? QString("None")
-                                                               : QString::number(upcoming));
-        upcomingItem->setForeground(QColor(upcoming == 0 ? "#8592A3" : "#0E7C7B"));
+        setCell(table, row, COL_UPCOMING, QString::number(upcoming));
     }
 
     tableStack->setCurrentIndex(doctorCount == 0 ? 1 : 0);
     if (count == doctorCount) {
-        countLabel->setText(QString("%1 doctor%2").arg(doctorCount).arg(doctorCount == 1 ? "" : "s"));
+        countLabel->setText(QString("%1 doctor(s)").arg(doctorCount));
     } else {
-        countLabel->setText(QString("Showing %1 of %2").arg(count).arg(doctorCount));
+        countLabel->setText(QString("Showing %1 of %2 doctor(s)").arg(count).arg(doctorCount));
     }
 
     if (editingId != 0) {
@@ -271,12 +242,10 @@ void DoctorTab::setEditing(int doctorId)
 {
     editingId = doctorId;
     if (doctorId == 0) {
-        modeBadge->setText("NEW");
-        setTone(modeBadge, "");
+        formBox->setTitle("New doctor");
         table->clearSelection();
     } else {
-        modeBadge->setText(QString("EDITING  #%1").arg(doctorId));
-        setTone(modeBadge, "warning");
+        formBox->setTitle(QString("Edit doctor #%1").arg(doctorId));
         selectRowWithId(table, doctorId);
     }
 }

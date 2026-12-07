@@ -4,6 +4,9 @@
 #include <QComboBox>
 #include <QDate>
 #include <QDateEdit>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -26,20 +29,6 @@ static const int COL_DATE = 3;
 static const int COL_TIME = 4;
 static const int COL_STATUS = 5;
 
-// Adds "Label" above a field (and an optional hint line under it)
-static void addField(QVBoxLayout *layout, const QString &label, QWidget *field,
-                     QLabel *below = nullptr)
-{
-    QVBoxLayout *pair = new QVBoxLayout;
-    pair->setSpacing(5);
-    pair->addWidget(makeLabel(label, "fieldLabel"));
-    pair->addWidget(field);
-    if (below != nullptr) {
-        pair->addWidget(below);
-    }
-    layout->addLayout(pair);
-}
-
 // "2026-12-14" -> "Mon 14 Dec 2026"
 static QString friendlyDate(const string &date)
 {
@@ -52,10 +41,10 @@ AppointmentTab::AppointmentTab(QWidget *parent)
     , editingId(0)
 {
     QHBoxLayout *page = new QHBoxLayout(this);
-    page->setContentsMargins(22, 20, 22, 20);
-    page->setSpacing(18);
-    page->addWidget(buildFormCard());
-    page->addWidget(buildScheduleCard(), 1);
+    page->setContentsMargins(10, 10, 10, 10);
+    page->setSpacing(10);
+    page->addWidget(buildFormBox());
+    page->addWidget(buildListBox(), 1);
 
     refreshTable();
     onClear();
@@ -65,20 +54,10 @@ AppointmentTab::AppointmentTab(QWidget *parent)
 //  Layout
 // ---------------------------------------------------------------------
 
-QWidget *AppointmentTab::buildFormCard()
+QWidget *AppointmentTab::buildFormBox()
 {
-    QFrame *card = makeCard();
-    card->setFixedWidth(372);
-
-    modeBadge = makeLabel("NEW", "badge");
-    QHBoxLayout *titleRow = new QHBoxLayout;
-    titleRow->addWidget(makeLabel("Appointment", "cardTitle"));
-    titleRow->addStretch(1);
-    titleRow->addWidget(modeBadge);
-
-    QLabel *subtitle = makeLabel("Book a new appointment, or click one in the schedule "
-                                 "to reschedule or cancel it.", "cardSubtitle");
-    subtitle->setWordWrap(true);
+    formBox = new QGroupBox("New appointment");
+    formBox->setFixedWidth(350);
 
     appointmentIdEdit = new QLineEdit;
     appointmentIdEdit->setObjectName("appointmentIdEdit");
@@ -110,52 +89,45 @@ QWidget *AppointmentTab::buildFormCard()
         }
     }
 
-    // Date and time side by side
-    QVBoxLayout *dateColumn = new QVBoxLayout;
-    dateColumn->setSpacing(5);
-    dateColumn->addWidget(makeLabel("Date", "fieldLabel"));
-    dateColumn->addWidget(dateEdit);
-    QVBoxLayout *timeColumn = new QVBoxLayout;
-    timeColumn->setSpacing(5);
-    timeColumn->addWidget(makeLabel("Time slot", "fieldLabel"));
-    timeColumn->addWidget(timeBox);
-    QHBoxLayout *whenRow = new QHBoxLayout;
-    whenRow->setSpacing(10);
-    whenRow->addLayout(dateColumn, 1);
-    whenRow->addLayout(timeColumn, 1);
+    QFormLayout *form = new QFormLayout;
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setVerticalSpacing(8);
+    form->addRow("Appointment ID:", appointmentIdEdit);
+    form->addRow("Patient ID:", patientIdEdit);
+    form->addRow("", patientInfoLabel);
+    form->addRow("Doctor ID:", doctorIdEdit);
+    form->addRow("", doctorInfoLabel);
+    form->addRow("Date:", dateEdit);
+    form->addRow("Time:", timeBox);
 
     QPushButton *bookButton = makeButton("Book Appointment", "primary");
-    QPushButton *rescheduleButton = makeButton("Reschedule", "secondary");
+    QPushButton *rescheduleButton = makeButton("Reschedule");
     QPushButton *cancelButton = makeButton("Cancel Appointment", "danger");
-    QPushButton *clearButton = makeButton("Clear / New", "ghost");
+    QPushButton *clearButton = makeButton("Clear / New");
     bookButton->setDefault(true);
     bookButton->setToolTip("Book the patient with the doctor at this date and time");
     rescheduleButton->setToolTip("Move this appointment to the chosen doctor, date and time");
     cancelButton->setToolTip("Cancel this appointment and free its slot");
     clearButton->setToolTip("Empty the form to book a new appointment");
 
-    QHBoxLayout *editRow = new QHBoxLayout;
-    editRow->setSpacing(8);
-    editRow->addWidget(rescheduleButton);
-    editRow->addWidget(cancelButton);
+    QGridLayout *buttons = new QGridLayout;
+    buttons->setSpacing(6);
+    buttons->addWidget(bookButton, 0, 0);
+    buttons->addWidget(rescheduleButton, 0, 1);
+    buttons->addWidget(cancelButton, 1, 0);
+    buttons->addWidget(clearButton, 1, 1);
+
+    QLabel *hint = makeLabel("Click an appointment in the list to reschedule or cancel it.", "hint");
+    hint->setWordWrap(true);
 
     feedbackLabel = makeLabel("", "feedback");
     feedbackLabel->setWordWrap(true);
 
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 18, 20, 18);
-    layout->setSpacing(12);
-    layout->addLayout(titleRow);
-    layout->addWidget(subtitle);
-    layout->addWidget(makeDivider());
-    addField(layout, "Appointment ID", appointmentIdEdit);
-    addField(layout, "Patient ID", patientIdEdit, patientInfoLabel);
-    addField(layout, "Doctor ID", doctorIdEdit, doctorInfoLabel);
-    layout->addLayout(whenRow);
-    layout->addSpacing(4);
-    layout->addWidget(bookButton);
-    layout->addLayout(editRow);
-    layout->addWidget(clearButton);
+    QVBoxLayout *layout = new QVBoxLayout(formBox);
+    layout->setSpacing(10);
+    layout->addLayout(form);
+    layout->addLayout(buttons);
+    layout->addWidget(hint);
     layout->addWidget(feedbackLabel);
     layout->addStretch(1);
 
@@ -168,37 +140,31 @@ QWidget *AppointmentTab::buildFormCard()
     connect(doctorIdEdit, &QLineEdit::textChanged, this, &AppointmentTab::updateSlotHints);
     connect(appointmentIdEdit, &QLineEdit::textChanged, this, &AppointmentTab::updateSlotHints);
     connect(dateEdit, &QDateEdit::dateChanged, this, &AppointmentTab::updateSlotHints);
-    return card;
+    return formBox;
 }
 
-QWidget *AppointmentTab::buildScheduleCard()
+QWidget *AppointmentTab::buildListBox()
 {
-    QFrame *card = makeCard();
+    QGroupBox *box = new QGroupBox("Appointments");
 
-    countLabel = makeLabel("", "cardSubtitle");
-    QHBoxLayout *titleRow = new QHBoxLayout;
-    titleRow->addWidget(makeLabel("Appointment schedule", "cardTitle"));
-    titleRow->addStretch(1);
-    titleRow->addWidget(countLabel);
-
-    // ---------- Search strip ----------
+    // ---------- Search row ----------
     searchByBox = new QComboBox;
     searchByBox->setObjectName("appointmentSearchByBox");
     searchByBox->addItem("Appointment ID", SEARCH_APPOINTMENT_BY_ID);
     searchByBox->addItem("Patient ID", SEARCH_APPOINTMENT_BY_PATIENT_ID);
     searchByBox->addItem("Doctor ID", SEARCH_APPOINTMENT_BY_DOCTOR_ID);
     searchByBox->addItem("Date", SEARCH_APPOINTMENT_BY_DATE);
-    searchByBox->setFixedWidth(170);
 
     searchEdit = new QLineEdit;
     searchEdit->setObjectName("appointmentSearchEdit");
     searchEdit->setClearButtonEnabled(true);
 
-    QPushButton *searchButton = makeButton("Search", "secondary");
-    QPushButton *showAllButton = makeButton("Show all", "ghost");
+    QPushButton *searchButton = makeButton("Search");
+    QPushButton *showAllButton = makeButton("Show all");
 
     QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->setSpacing(8);
+    searchRow->setSpacing(6);
+    searchRow->addWidget(new QLabel("Search by:"));
     searchRow->addWidget(searchByBox);
     searchRow->addWidget(searchEdit, 1);
     searchRow->addWidget(searchButton);
@@ -207,42 +173,34 @@ QWidget *AppointmentTab::buildScheduleCard()
     // ---------- Table ----------
     table = new QTableWidget;
     table->setObjectName("appointmentTable");
-    setUpTable(table, { "ID", "PATIENT", "DOCTOR", "DATE", "TIME", "STATUS" });
+    setUpTable(table, { "ID", "Patient", "Doctor", "Date", "Time", "Status" });
     QHeaderView *header = table->horizontalHeader();
     header->setStretchLastSection(false);
     header->setSectionResizeMode(COL_ID, QHeaderView::Fixed);
     header->setSectionResizeMode(COL_PATIENT, QHeaderView::Stretch);
     header->setSectionResizeMode(COL_DOCTOR, QHeaderView::Stretch);
-    header->setSectionResizeMode(COL_DATE, QHeaderView::Fixed);
+    header->setSectionResizeMode(COL_DATE, QHeaderView::ResizeToContents);
     header->setSectionResizeMode(COL_TIME, QHeaderView::Fixed);
     header->setSectionResizeMode(COL_STATUS, QHeaderView::Fixed);
-    table->setColumnWidth(COL_ID, 72);
-    table->setColumnWidth(COL_DATE, 140);
-    table->setColumnWidth(COL_TIME, 76);
-    table->setColumnWidth(COL_STATUS, 104);
+    table->setColumnWidth(COL_ID, 60);
+    table->setColumnWidth(COL_TIME, 60);
+    table->setColumnWidth(COL_STATUS, 80);
 
     // Shown instead of the table when there are no appointments at all
-    QWidget *empty = new QWidget;
-    QVBoxLayout *emptyLayout = new QVBoxLayout(empty);
-    emptyLayout->addStretch(1);
-    QLabel *emptyTitle = makeLabel("No appointments booked", "emptyTitle");
-    QLabel *emptyText = makeLabel("Book one with the form on the left.", "emptyText");
-    emptyTitle->setAlignment(Qt::AlignCenter);
-    emptyText->setAlignment(Qt::AlignCenter);
-    emptyLayout->addWidget(emptyTitle);
-    emptyLayout->addWidget(emptyText);
-    emptyLayout->addStretch(1);
+    QLabel *empty = makeLabel("No appointments booked yet.", "hint");
+    empty->setAlignment(Qt::AlignCenter);
 
     tableStack = new QStackedWidget;
     tableStack->addWidget(table);
     tableStack->addWidget(empty);
 
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 18, 20, 12);
-    layout->setSpacing(14);
-    layout->addLayout(titleRow);
+    countLabel = makeLabel("", "hint");
+
+    QVBoxLayout *layout = new QVBoxLayout(box);
+    layout->setSpacing(8);
     layout->addLayout(searchRow);
     layout->addWidget(tableStack, 1);
+    layout->addWidget(countLabel);
 
     connect(searchButton, &QPushButton::clicked, this, &AppointmentTab::onSearch);
     connect(searchEdit, &QLineEdit::returnPressed, this, &AppointmentTab::onSearch);
@@ -251,7 +209,7 @@ QWidget *AppointmentTab::buildScheduleCard()
     connect(searchByBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &AppointmentTab::onSearchModeChanged);
     onSearchModeChanged(0);
-    return card;
+    return box;
 }
 
 // ---------------------------------------------------------------------
@@ -284,12 +242,10 @@ void AppointmentTab::setEditing(int appointmentId)
 {
     editingId = appointmentId;
     if (appointmentId == 0) {
-        modeBadge->setText("NEW");
-        setTone(modeBadge, "");
+        formBox->setTitle("New appointment");
         table->clearSelection();
     } else {
-        modeBadge->setText(QString("EDITING  #%1").arg(appointmentId));
-        setTone(modeBadge, "warning");
+        formBox->setTitle(QString("Edit appointment #%1").arg(appointmentId));
         selectRowWithId(table, appointmentId);
     }
 }
@@ -329,45 +285,42 @@ void AppointmentTab::showRows(const int indexes[], int count)
         QColor statusColor;
         if (a.date == now) {
             status = "Today";
-            statusColor = QColor("#A15C07");
+            statusColor = QColor("#A16207");
         } else if (a.date > now) {
             status = "Upcoming";
-            statusColor = QColor("#17804A");
+            statusColor = QColor("#15803D");
         } else {
             status = "Past";
-            statusColor = QColor("#8592A3");
+            statusColor = QColor("#6B7280");
         }
 
         setCell(table, row, COL_ID, QString::number(a.id));
         setCell(table, row, COL_PATIENT,
-                QString("%1  (#%2)").arg(toQ(patientNameFor(a.patientId))).arg(a.patientId));
+                QString("%1 (#%2)").arg(toQ(patientNameFor(a.patientId))).arg(a.patientId));
         QTableWidgetItem *doctorItem = setCell(table, row, COL_DOCTOR,
-                QString("%1  (#%2)").arg(toQ(doctorNameFor(a.doctorId))).arg(a.doctorId));
+                QString("%1 (#%2)").arg(toQ(doctorNameFor(a.doctorId))).arg(a.doctorId));
         int doctorIndex = findDoctorIndex(a.doctorId);
         if (doctorIndex != -1) {
             doctorItem->setToolTip(toQ(doctors[doctorIndex].specialization));
         }
         setCell(table, row, COL_DATE, friendlyDate(a.date));
         setCell(table, row, COL_TIME, toQ(a.time));
-        QTableWidgetItem *statusItem = setCell(table, row, COL_STATUS, "●  " + status);
+        QTableWidgetItem *statusItem = setCell(table, row, COL_STATUS, status);
         statusItem->setForeground(statusColor);
 
-        // Past appointments fade into the background
-        QColor idColor = status == "Past" ? QColor("#A9B3C1") : QColor("#8592A3");
-        table->item(row, COL_ID)->setForeground(idColor);
+        // Past appointments are shown in grey
         if (status == "Past") {
-            for (int column = COL_PATIENT; column <= COL_TIME; column++) {
-                table->item(row, column)->setForeground(QColor("#8592A3"));
+            for (int column = COL_ID; column <= COL_TIME; column++) {
+                table->item(row, column)->setForeground(QColor("#6B7280"));
             }
         }
     }
 
     tableStack->setCurrentIndex(appointmentCount == 0 ? 1 : 0);
     if (count == appointmentCount) {
-        countLabel->setText(QString("%1 appointment%2").arg(appointmentCount)
-                                .arg(appointmentCount == 1 ? "" : "s"));
+        countLabel->setText(QString("%1 appointment(s)").arg(appointmentCount));
     } else {
-        countLabel->setText(QString("Showing %1 of %2").arg(count).arg(appointmentCount));
+        countLabel->setText(QString("Showing %1 of %2 appointment(s)").arg(count).arg(appointmentCount));
     }
 
     if (editingId != 0) {
@@ -406,7 +359,7 @@ void AppointmentTab::updatePatientInfo()
     string text = patientIdEdit->text().toStdString();
     int id;
     if (isBlank(text)) {
-        patientInfoLabel->setText("Type a patient ID to look them up.");
+        patientInfoLabel->setText("");
         setTone(patientInfoLabel, "neutral");
     } else if (!parseInteger(text, id) || id <= 0) {
         patientInfoLabel->setText("Not a valid patient ID");
@@ -416,7 +369,7 @@ void AppointmentTab::updatePatientInfo()
         setTone(patientInfoLabel, "danger");
     } else {
         const Patient &p = patients[findPatientIndex(id)];
-        patientInfoLabel->setText(QString("✓  %1, age %2").arg(toQ(p.name)).arg(p.age));
+        patientInfoLabel->setText(QString("%1, age %2").arg(toQ(p.name)).arg(p.age));
         setTone(patientInfoLabel, "success");
     }
 }
@@ -426,7 +379,7 @@ void AppointmentTab::updateDoctorInfo()
     string text = doctorIdEdit->text().toStdString();
     int id;
     if (isBlank(text)) {
-        doctorInfoLabel->setText("Type a doctor ID to look them up.");
+        doctorInfoLabel->setText("");
         setTone(doctorInfoLabel, "neutral");
     } else if (!parseInteger(text, id) || id <= 0) {
         doctorInfoLabel->setText("Not a valid doctor ID");
@@ -436,7 +389,7 @@ void AppointmentTab::updateDoctorInfo()
         setTone(doctorInfoLabel, "danger");
     } else {
         const Doctor &d = doctors[findDoctorIndex(id)];
-        doctorInfoLabel->setText(QString("✓  %1 · %2").arg(toQ(d.name)).arg(toQ(d.specialization)));
+        doctorInfoLabel->setText(QString("%1 (%2)").arg(toQ(d.name)).arg(toQ(d.specialization)));
         setTone(doctorInfoLabel, "success");
     }
 }

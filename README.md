@@ -43,7 +43,7 @@ Delete the three files to start again with the sample data.
 | `doctortab.h/.cpp` | The Doctors screen |
 | `appointmenttab.h/.cpp` | The Appointments screen |
 | `patientform.h/.cpp/.ui` | The Patients screen |
-| `uihelpers.h` | Small helpers shared by the screens (buttons, cards, labels, reading an ID box, table setup) |
+| `uihelpers.h` | Small helpers shared by the screens (buttons, labels, reading an ID box, table setup) |
 | `style/app.qss` | The whole look of the app: colours, fonts, buttons, inputs, tables, tabs, dialogs |
 | `resources.qrc` | Compiles `style/app.qss` and its icon into the program, so the look loads from any folder |
 | `mainwindow.h/.cpp/.ui` | The main window with the three tabs and the status bar |
@@ -76,12 +76,11 @@ All styling lives in `style/app.qss`. Screens pick a look by setting a
 property instead of writing their own styles, for example:
 
 ```cpp
-button->setProperty("variant", "primary");   // or "secondary", "danger", "ghost"
-label->setProperty("role", "cardTitle");      // see the list at the top of app.qss
+button->setProperty("variant", "primary");   // the main action; or "danger"
+label->setProperty("role", "hint");           // grey helper text; see the top of app.qss
 ```
 
-`makeButton()`, `makeLabel()` and `makeCard()` in `uihelpers.h` do this
-for you. Plain widgets with no property (like the ones in
+`makeButton()` and `makeLabel()` in `uihelpers.h` do this for you. Plain widgets with no property (like the ones in
 `patientform.ui`) still get the base look automatically.
 
 ## Wiring up the Patients tab (for Jhanzeb)

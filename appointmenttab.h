@@ -7,13 +7,14 @@
 
 class QComboBox;
 class QDateEdit;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QStackedWidget;
 class QTableWidget;
 
-// The "Appointments" tab: a booking card on the left (book, reschedule,
-// cancel) and a searchable appointment schedule on the right.
+// The "Appointments" tab: a form on the left (book, reschedule, cancel) and
+// a searchable list of appointments on the right.
 class AppointmentTab : public QWidget
 {
     Q_OBJECT
@@ -44,8 +45,8 @@ private slots:
     void updateSlotHints();      // marks time slots the chosen doctor already has
 
 private:
-    QWidget *buildFormCard();
-    QWidget *buildScheduleCard();
+    QWidget *buildFormBox();
+    QWidget *buildListBox();
     void refreshTable();
     void showRows(const int indexes[], int count);
     void showFeedback(const QString &text);
@@ -56,7 +57,7 @@ private:
 
     int editingId;                        // appointment loaded into the form, or 0
 
-    QLabel *modeBadge;
+    QGroupBox *formBox;                   // title: "New appointment" or "Edit appointment #id"
     QLineEdit *appointmentIdEdit;
     QLineEdit *patientIdEdit;
     QLabel *patientInfoLabel;

@@ -6,13 +6,14 @@
 #include "data.h"
 
 class QComboBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QStackedWidget;
 class QTableWidget;
 
-// The "Doctors" tab: a details card on the left (add / update / delete) and
-// a searchable doctor directory on the right.
+// The "Doctors" tab: a form on the left (add / update / delete) and a
+// searchable list of doctors on the right.
 class DoctorTab : public QWidget
 {
     Q_OBJECT
@@ -38,8 +39,8 @@ private slots:
     void onSearchModeChanged(int index);
 
 private:
-    QWidget *buildFormCard();
-    QWidget *buildDirectoryCard();
+    QWidget *buildFormBox();
+    QWidget *buildListBox();
     bool readForm(Doctor &doctor);
     void showRows(const int indexes[], int count);
     void showFeedback(const QString &text);
@@ -47,7 +48,7 @@ private:
 
     int editingId;                   // doctor loaded into the form, or 0
 
-    QLabel *modeBadge;
+    QGroupBox *formBox;              // its title says "New doctor" or "Edit doctor #id"
     QLineEdit *idEdit;
     QLineEdit *nameEdit;
     QComboBox *specializationBox;

@@ -24,6 +24,7 @@ public slots:
 
 signals:
     void doctorsChanged();        // a doctor was added, updated or deleted
+    void statusMessage(const QString &message);   // feedback for the status bar
 
 private slots:
     void onAdd();

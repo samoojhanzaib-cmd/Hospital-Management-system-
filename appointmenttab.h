@@ -27,6 +27,7 @@ public slots:
 
 signals:
     void appointmentsChanged();
+    void statusMessage(const QString &message);   // feedback for the status bar
 
 private slots:
     void onBook();

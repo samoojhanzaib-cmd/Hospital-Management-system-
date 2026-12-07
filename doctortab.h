@@ -8,10 +8,11 @@
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QStackedWidget;
 class QTableWidget;
 
-// The "Doctors" tab: a form on the left (add / update / delete) and a
-// searchable table of all doctors on the right.
+// The "Doctors" tab: a details card on the left (add / update / delete) and
+// a searchable doctor directory on the right.
 class DoctorTab : public QWidget
 {
     Q_OBJECT
@@ -34,21 +35,29 @@ private slots:
     void onSearch();
     void onShowAll();
     void onRowClicked(int row, int column);
+    void onSearchModeChanged(int index);
 
 private:
-    bool readForm(Doctor& doctor);
+    QWidget *buildFormCard();
+    QWidget *buildDirectoryCard();
+    bool readForm(Doctor &doctor);
     void showRows(const int indexes[], int count);
-    void showMessage(const QString& text);
+    void showFeedback(const QString &text);
+    void setEditing(int doctorId);   // 0 = adding a new doctor
 
+    int editingId;                   // doctor loaded into the form, or 0
+
+    QLabel *modeBadge;
     QLineEdit *idEdit;
     QLineEdit *nameEdit;
     QComboBox *specializationBox;
     QLineEdit *phoneEdit;
-    QLabel *messageLabel;
+    QLabel *feedbackLabel;
 
     QComboBox *searchByBox;
     QLineEdit *searchEdit;
     QLabel *countLabel;
+    QStackedWidget *tableStack;      // the table, or an empty-state message
     QTableWidget *table;
 };
 

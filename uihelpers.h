@@ -5,6 +5,7 @@
 // from style/app.qss; these helpers only tag widgets with the property
 // names that stylesheet understands (role, variant, tone).
 
+#include <QFrame>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -56,6 +57,14 @@ inline QLabel* makeLabel(const QString& text, const char* role)
 }
 
 
+// A flat white panel with a thin border that groups related controls
+inline QFrame* makeCard()
+{
+    QFrame* card = new QFrame;
+    card->setProperty("role", "card");
+    return card;
+}
+
 // Reads a whole-number ID (greater than zero) from a text box.
 // Shows a warning and returns false if the box is empty, has letters in it,
 // or holds zero or a negative number.
@@ -93,12 +102,12 @@ inline void setUpTable(QTableWidget* table, const QStringList& headers)
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
-    table->setAlternatingRowColors(true);
-    table->setShowGrid(true);
+    table->setShowGrid(false);    // rows are separated by a thin line in app.qss
     table->setWordWrap(false);   // long names end in "..." instead of a squashed second line
     table->setFocusPolicy(Qt::NoFocus);
+    table->setMouseTracking(true);  // needed for the row hover colour
     table->verticalHeader()->setVisible(false);
-    table->verticalHeader()->setDefaultSectionSize(28);
+    table->verticalHeader()->setDefaultSectionSize(36);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     table->horizontalHeader()->setHighlightSections(false);
     table->horizontalHeader()->setStretchLastSection(true);

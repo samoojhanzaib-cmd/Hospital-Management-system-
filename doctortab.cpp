@@ -4,7 +4,7 @@
 #include <QDate>
 #include <QFormLayout>
 #include <QGridLayout>
-#include <QGroupBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -30,8 +30,8 @@ DoctorTab::DoctorTab(QWidget *parent)
     , editingId(0)
 {
     QHBoxLayout *page = new QHBoxLayout(this);
-    page->setContentsMargins(10, 10, 10, 10);
-    page->setSpacing(10);
+    page->setContentsMargins(16, 16, 16, 16);
+    page->setSpacing(16);
     page->addWidget(buildFormBox());
     page->addWidget(buildListBox(), 1);
 
@@ -45,8 +45,8 @@ DoctorTab::DoctorTab(QWidget *parent)
 
 QWidget *DoctorTab::buildFormBox()
 {
-    formBox = new QGroupBox("New doctor");
-    formBox->setFixedWidth(330);
+    QFrame *card = makeCard();
+    formTitle = makeLabel("New doctor", "sectionTitle");
 
     idEdit = new QLineEdit;
     idEdit->setObjectName("doctorIdEdit");
@@ -99,24 +99,33 @@ QWidget *DoctorTab::buildFormBox()
     feedbackLabel = makeLabel("", "feedback");
     feedbackLabel->setWordWrap(true);
 
-    QVBoxLayout *layout = new QVBoxLayout(formBox);
-    layout->setSpacing(10);
+    QVBoxLayout *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 16);
+    layout->setSpacing(12);
+    layout->addWidget(formTitle);
     layout->addLayout(form);
     layout->addLayout(buttons);
     layout->addWidget(hint);
     layout->addWidget(feedbackLabel);
-    layout->addStretch(1);
+
+    // The card keeps its natural height; the empty space goes below it
+    QWidget *column = new QWidget;
+    column->setFixedWidth(340);
+    QVBoxLayout *columnLayout = new QVBoxLayout(column);
+    columnLayout->setContentsMargins(0, 0, 0, 0);
+    columnLayout->addWidget(card);
+    columnLayout->addStretch(1);
 
     connect(addButton, &QPushButton::clicked, this, &DoctorTab::onAdd);
     connect(updateButton, &QPushButton::clicked, this, &DoctorTab::onUpdate);
     connect(deleteButton, &QPushButton::clicked, this, &DoctorTab::onDelete);
     connect(clearButton, &QPushButton::clicked, this, &DoctorTab::onClear);
-    return formBox;
+    return column;
 }
 
 QWidget *DoctorTab::buildListBox()
 {
-    QGroupBox *box = new QGroupBox("Doctors");
+    QFrame *card = makeCard();
 
     // ---------- Search row ----------
     searchByBox = new QComboBox;
@@ -166,8 +175,10 @@ QWidget *DoctorTab::buildListBox()
 
     countLabel = makeLabel("", "hint");
 
-    QVBoxLayout *layout = new QVBoxLayout(box);
-    layout->setSpacing(8);
+    QVBoxLayout *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 12);
+    layout->setSpacing(10);
+    layout->addWidget(makeLabel("Doctors", "sectionTitle"));
     layout->addLayout(searchRow);
     layout->addWidget(tableStack, 1);
     layout->addWidget(countLabel);
@@ -179,7 +190,7 @@ QWidget *DoctorTab::buildListBox()
     connect(searchByBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &DoctorTab::onSearchModeChanged);
     onSearchModeChanged(0);
-    return box;
+    return card;
 }
 
 // ---------------------------------------------------------------------
@@ -242,10 +253,10 @@ void DoctorTab::setEditing(int doctorId)
 {
     editingId = doctorId;
     if (doctorId == 0) {
-        formBox->setTitle("New doctor");
+        formTitle->setText("New doctor");
         table->clearSelection();
     } else {
-        formBox->setTitle(QString("Edit doctor #%1").arg(doctorId));
+        formTitle->setText(QString("Edit doctor #%1").arg(doctorId));
         selectRowWithId(table, doctorId);
     }
 }

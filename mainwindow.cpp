@@ -1,7 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
-#include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenuBar>
 #include <QStatusBar>
@@ -12,6 +12,7 @@
 #include "database.h"
 #include "doctortab.h"
 #include "patientform.h"
+#include "uihelpers.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -19,8 +20,8 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     setWindowTitle("Hospital Management System");
-    setMinimumSize(960, 600);
-    resize(1180, 720);
+    setMinimumSize(980, 620);
+    resize(1200, 740);
     menuBar()->hide();   // the app has no menus; the tabs are the navigation
 
     // ---------- One tab per module ----------
@@ -33,16 +34,18 @@ MainWindow::MainWindow(QWidget *parent)
     tabs->addTab(doctorTab, "Doctors");
     tabs->addTab(appointmentTab, "Appointments");
 
+    // ---------- Top bar above the tabs ----------
     QWidget *central = new QWidget;
     QVBoxLayout *centralLayout = new QVBoxLayout(central);
-    centralLayout->setContentsMargins(8, 8, 8, 6);
-    centralLayout->addWidget(tabs);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    centralLayout->addWidget(buildTopBar());
+    centralLayout->addSpacing(4);
+    centralLayout->addWidget(tabs, 1);
     setCentralWidget(central);
 
-    // ---------- Status bar: messages on the left, counts on the right ----------
-    countsLabel = new QLabel;
-    countsLabel->setToolTip("Data folder: " + QString::fromStdString(getDataFolder()));
-    statusBar()->addPermanentWidget(countsLabel);
+    statusBar()->setSizeGripEnabled(false);
+    statusBar()->setToolTip("Data folder: " + QString::fromStdString(getDataFolder()));
 
     // ---------- Connections ----------
     // Appointments show doctor names (and deleting a doctor can cancel
@@ -55,9 +58,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
 
     updateCounts();
-    showStatus(QString("Loaded %1 patients, %2 doctors and %3 appointments from %4")
-                   .arg(patientCount).arg(doctorCount).arg(appointmentCount)
-                   .arg(QString::fromStdString(getDataFolder())));
+    statusBar()->showMessage(QString("Ready — loaded %1 patients, %2 doctors, %3 appointments")
+                                 .arg(patientCount).arg(doctorCount).arg(appointmentCount));
 }
 
 MainWindow::~MainWindow()
@@ -65,24 +67,44 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-// Puts the patient screen (patientform.ui, unchanged) inside a group box
-// like the other tabs.
+// A slim white strip: app name on the left, record counts on the right
+QWidget *MainWindow::buildTopBar()
+{
+    QFrame *bar = new QFrame;
+    bar->setProperty("role", "topbar");
+    bar->setFixedHeight(40);
+
+    countsLabel = makeLabel("", "summary");
+
+    QHBoxLayout *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(16, 0, 16, 0);
+    layout->addWidget(makeLabel("Hospital Management System", "appName"));
+    layout->addStretch(1);
+    layout->addWidget(countsLabel);
+    return bar;
+}
+
+// Puts the patient screen (patientform.ui, unchanged) inside a card like
+// the other tabs.
 QWidget *MainWindow::buildPatientsPage()
 {
-    QGroupBox *box = new QGroupBox("Patients");
-    QVBoxLayout *boxLayout = new QVBoxLayout(box);
-    boxLayout->addWidget(new PatientForm);
+    QFrame *card = makeCard();
+    QVBoxLayout *cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(16, 14, 16, 14);
+    cardLayout->setSpacing(10);
+    cardLayout->addWidget(makeLabel("Patients", "sectionTitle"));
+    cardLayout->addWidget(new PatientForm, 1);
 
     QWidget *page = new QWidget;
     QVBoxLayout *pageLayout = new QVBoxLayout(page);
-    pageLayout->setContentsMargins(10, 10, 10, 10);
-    pageLayout->addWidget(box);
+    pageLayout->setContentsMargins(16, 16, 16, 16);
+    pageLayout->addWidget(card);
     return page;
 }
 
 void MainWindow::updateCounts()
 {
-    countsLabel->setText(QString("Patients: %1    Doctors: %2    Appointments: %3")
+    countsLabel->setText(QString("%1 Patients  •  %2 Doctors  •  %3 Appointments")
                              .arg(patientCount).arg(doctorCount).arg(appointmentCount));
 }
 

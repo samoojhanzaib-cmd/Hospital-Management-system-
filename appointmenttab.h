@@ -7,7 +7,6 @@
 
 class QComboBox;
 class QDateEdit;
-class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QStackedWidget;
@@ -57,7 +56,7 @@ private:
 
     int editingId;                        // appointment loaded into the form, or 0
 
-    QGroupBox *formBox;                   // title: "New appointment" or "Edit appointment #id"
+    QLabel *formTitle;               // "New appointment" or "Edit appointment #id"
     QLineEdit *appointmentIdEdit;
     QLineEdit *patientIdEdit;
     QLabel *patientInfoLabel;

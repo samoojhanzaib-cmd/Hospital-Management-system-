@@ -6,7 +6,6 @@
 #include "data.h"
 
 class QComboBox;
-class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QStackedWidget;
@@ -48,7 +47,7 @@ private:
 
     int editingId;                   // doctor loaded into the form, or 0
 
-    QGroupBox *formBox;              // its title says "New doctor" or "Edit doctor #id"
+    QLabel *formTitle;               // "New doctor" or "Edit doctor #id"
     QLineEdit *idEdit;
     QLineEdit *nameEdit;
     QComboBox *specializationBox;

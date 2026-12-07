@@ -29,7 +29,7 @@ The main window has three tabs.
 
 On the first run the program creates `patients.txt`, `doctors.txt` and
 `appointments.txt` with sample records, next to the program file (the
-build folder). The status bar at the bottom shows the exact folder.
+build folder). Hover over the status bar at the bottom to see the exact folder.
 Delete the three files to start again with the sample data.
 
 ## Project structure

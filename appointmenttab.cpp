@@ -6,7 +6,7 @@
 #include <QDateEdit>
 #include <QFormLayout>
 #include <QGridLayout>
-#include <QGroupBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -41,8 +41,8 @@ AppointmentTab::AppointmentTab(QWidget *parent)
     , editingId(0)
 {
     QHBoxLayout *page = new QHBoxLayout(this);
-    page->setContentsMargins(10, 10, 10, 10);
-    page->setSpacing(10);
+    page->setContentsMargins(16, 16, 16, 16);
+    page->setSpacing(16);
     page->addWidget(buildFormBox());
     page->addWidget(buildListBox(), 1);
 
@@ -56,8 +56,8 @@ AppointmentTab::AppointmentTab(QWidget *parent)
 
 QWidget *AppointmentTab::buildFormBox()
 {
-    formBox = new QGroupBox("New appointment");
-    formBox->setFixedWidth(350);
+    QFrame *card = makeCard();
+    formTitle = makeLabel("New appointment", "sectionTitle");
 
     appointmentIdEdit = new QLineEdit;
     appointmentIdEdit->setObjectName("appointmentIdEdit");
@@ -123,13 +123,22 @@ QWidget *AppointmentTab::buildFormBox()
     feedbackLabel = makeLabel("", "feedback");
     feedbackLabel->setWordWrap(true);
 
-    QVBoxLayout *layout = new QVBoxLayout(formBox);
-    layout->setSpacing(10);
+    QVBoxLayout *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 16);
+    layout->setSpacing(12);
+    layout->addWidget(formTitle);
     layout->addLayout(form);
     layout->addLayout(buttons);
     layout->addWidget(hint);
     layout->addWidget(feedbackLabel);
-    layout->addStretch(1);
+
+    // The card keeps its natural height; the empty space goes below it
+    QWidget *column = new QWidget;
+    column->setFixedWidth(360);
+    QVBoxLayout *columnLayout = new QVBoxLayout(column);
+    columnLayout->setContentsMargins(0, 0, 0, 0);
+    columnLayout->addWidget(card);
+    columnLayout->addStretch(1);
 
     connect(bookButton, &QPushButton::clicked, this, &AppointmentTab::onBook);
     connect(rescheduleButton, &QPushButton::clicked, this, &AppointmentTab::onReschedule);
@@ -140,12 +149,12 @@ QWidget *AppointmentTab::buildFormBox()
     connect(doctorIdEdit, &QLineEdit::textChanged, this, &AppointmentTab::updateSlotHints);
     connect(appointmentIdEdit, &QLineEdit::textChanged, this, &AppointmentTab::updateSlotHints);
     connect(dateEdit, &QDateEdit::dateChanged, this, &AppointmentTab::updateSlotHints);
-    return formBox;
+    return column;
 }
 
 QWidget *AppointmentTab::buildListBox()
 {
-    QGroupBox *box = new QGroupBox("Appointments");
+    QFrame *card = makeCard();
 
     // ---------- Search row ----------
     searchByBox = new QComboBox;
@@ -184,7 +193,7 @@ QWidget *AppointmentTab::buildListBox()
     header->setSectionResizeMode(COL_STATUS, QHeaderView::Fixed);
     table->setColumnWidth(COL_ID, 60);
     table->setColumnWidth(COL_TIME, 60);
-    table->setColumnWidth(COL_STATUS, 80);
+    table->setColumnWidth(COL_STATUS, 100);
 
     // Shown instead of the table when there are no appointments at all
     QLabel *empty = makeLabel("No appointments booked yet.", "hint");
@@ -196,8 +205,10 @@ QWidget *AppointmentTab::buildListBox()
 
     countLabel = makeLabel("", "hint");
 
-    QVBoxLayout *layout = new QVBoxLayout(box);
-    layout->setSpacing(8);
+    QVBoxLayout *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(16, 14, 16, 12);
+    layout->setSpacing(10);
+    layout->addWidget(makeLabel("Appointments", "sectionTitle"));
     layout->addLayout(searchRow);
     layout->addWidget(tableStack, 1);
     layout->addWidget(countLabel);
@@ -209,7 +220,7 @@ QWidget *AppointmentTab::buildListBox()
     connect(searchByBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &AppointmentTab::onSearchModeChanged);
     onSearchModeChanged(0);
-    return box;
+    return card;
 }
 
 // ---------------------------------------------------------------------
@@ -242,10 +253,10 @@ void AppointmentTab::setEditing(int appointmentId)
 {
     editingId = appointmentId;
     if (appointmentId == 0) {
-        formBox->setTitle("New appointment");
+        formTitle->setText("New appointment");
         table->clearSelection();
     } else {
-        formBox->setTitle(QString("Edit appointment #%1").arg(appointmentId));
+        formTitle->setText(QString("Edit appointment #%1").arg(appointmentId));
         selectRowWithId(table, appointmentId);
     }
 }

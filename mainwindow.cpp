@@ -20,6 +20,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     // One tab per module
     tabs = new QTabWidget(this);
+    tabs->setObjectName("mainTabs");
     doctorTab = new DoctorTab;
     appointmentTab = new AppointmentTab;
 

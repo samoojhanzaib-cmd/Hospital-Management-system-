@@ -111,6 +111,15 @@ DoctorTab::DoctorTab(QWidget *parent)
     page->addWidget(formBox);
     page->addLayout(tableColumn, 1);
 
+    // Names make the widgets easy to find in tests and in Qt's tools
+    idEdit->setObjectName("doctorIdEdit");
+    nameEdit->setObjectName("doctorNameEdit");
+    specializationBox->setObjectName("specializationBox");
+    phoneEdit->setObjectName("doctorPhoneEdit");
+    searchByBox->setObjectName("doctorSearchByBox");
+    searchEdit->setObjectName("doctorSearchEdit");
+    table->setObjectName("doctorTable");
+
     // ---------- Connections ----------
     connect(addButton, &QPushButton::clicked, this, &DoctorTab::onAdd);
     connect(updateButton, &QPushButton::clicked, this, &DoctorTab::onUpdate);
@@ -173,6 +182,7 @@ bool DoctorTab::readForm(Doctor &doctor)
 
 void DoctorTab::onAdd()
 {
+    messageLabel->clear();
     Doctor doctor;
     if (!readForm(doctor)) {
         return;
@@ -192,6 +202,7 @@ void DoctorTab::onAdd()
 
 void DoctorTab::onUpdate()
 {
+    messageLabel->clear();
     Doctor doctor;
     if (!readForm(doctor)) {
         return;
@@ -210,6 +221,7 @@ void DoctorTab::onUpdate()
 
 void DoctorTab::onDelete()
 {
+    messageLabel->clear();
     int id;
     if (!readIdField(this, idEdit, "Doctor ID", id)) {
         return;

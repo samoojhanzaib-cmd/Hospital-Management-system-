@@ -133,6 +133,16 @@ AppointmentTab::AppointmentTab(QWidget *parent)
     page->addWidget(formBox);
     page->addLayout(tableColumn, 1);
 
+    // Names make the widgets easy to find in tests and in Qt's tools
+    appointmentIdEdit->setObjectName("appointmentIdEdit");
+    patientIdEdit->setObjectName("appointmentPatientIdEdit");
+    doctorIdEdit->setObjectName("appointmentDoctorIdEdit");
+    dateEdit->setObjectName("appointmentDateEdit");
+    timeBox->setObjectName("appointmentTimeBox");
+    searchByBox->setObjectName("appointmentSearchByBox");
+    searchEdit->setObjectName("appointmentSearchEdit");
+    table->setObjectName("appointmentTable");
+
     // ---------- Connections ----------
     connect(bookButton, &QPushButton::clicked, this, &AppointmentTab::onBook);
     connect(rescheduleButton, &QPushButton::clicked, this, &AppointmentTab::onReschedule);
@@ -315,6 +325,7 @@ void AppointmentTab::updateSlotHints()
 
 void AppointmentTab::onBook()
 {
+    messageLabel->clear();
     Appointment a;
     if (!readIdField(this, appointmentIdEdit, "Appointment ID", a.id) ||
         !readIdField(this, patientIdEdit, "Patient ID", a.patientId) ||
@@ -343,6 +354,7 @@ void AppointmentTab::onBook()
 
 void AppointmentTab::onReschedule()
 {
+    messageLabel->clear();
     int id, doctorId;
     if (!readIdField(this, appointmentIdEdit, "Appointment ID", id)) {
         return;
@@ -385,6 +397,7 @@ void AppointmentTab::onReschedule()
 
 void AppointmentTab::onCancel()
 {
+    messageLabel->clear();
     int id;
     if (!readIdField(this, appointmentIdEdit, "Appointment ID", id)) {
         return;

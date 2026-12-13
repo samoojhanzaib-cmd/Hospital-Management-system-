@@ -6,6 +6,7 @@
 class QLabel;
 class QTabWidget;
 class QWidget;
+class PatientForm;
 class DoctorTab;
 class AppointmentTab;
 
@@ -34,10 +35,10 @@ private slots:
 
 private:
     QWidget *buildTopBar();
-    QWidget *buildPatientsPage();
 
     Ui::MainWindow *ui;
     QTabWidget *tabs;
+    PatientForm *patientForm;
     DoctorTab *doctorTab;
     AppointmentTab *appointmentTab;
     QLabel *countsLabel;

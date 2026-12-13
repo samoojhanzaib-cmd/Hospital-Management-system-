@@ -11,12 +11,14 @@ The main window has three tabs.
 
 | Tab | Operations |
 |---|---|
-| **Patients** | Add, view in a table, search by ID, update, delete *(in progress, Jhanzeb)* |
+| **Patients** | Add, view in a table, search by name / disease / ID, update, delete |
 | **Doctors** | Add, view in a table, search by specialization / name / ID, update, delete |
 | **Appointments** | Book, view, search by appointment ID / patient ID / doctor ID / date, reschedule, cancel |
 
 - All records are saved to text files after every change and loaded again
   when the program starts.
+- Deleting a patient or doctor who still has appointments asks first, then
+  cancels those appointments too.
 - An appointment can only be booked if the patient and doctor exist and the
   doctor (and patient) are free at that date and time.
 - Every wrong input shows a message box and leaves the data unchanged.
@@ -38,11 +40,12 @@ Delete the three files to start again with the sample data.
 |---|---|
 | `data.h` | The shared `Patient`, `Doctor` and `Appointment` structs and the array sizes |
 | `database.h/.cpp` | The record arrays and counters, loading and saving the `.txt` files, `find...Index()` lookups, and text/number/date checks |
+| `patients.h/.cpp` | Patient logic: `addPatient()`, `updatePatient()`, `deletePatient()`, `searchPatients()` |
 | `doctors.h/.cpp` | Doctor logic: `addDoctor()`, `updateDoctor()`, `deleteDoctor()`, `searchDoctors()` |
 | `appointments.h/.cpp` | Appointment logic: `bookAppointment()`, `rescheduleAppointment()`, `cancelAppointment()`, `searchAppointments()`, the double-booking check |
 | `doctortab.h/.cpp` | The Doctors screen |
 | `appointmenttab.h/.cpp` | The Appointments screen |
-| `patientform.h/.cpp/.ui` | The Patients screen |
+| `patientform.h/.cpp` | The Patients screen |
 | `uihelpers.h` | Small helpers shared by the screens (buttons, labels, reading an ID box, table setup) |
 | `style/app.qss` | The whole look of the app: colours, fonts, buttons, inputs, tables, tabs, dialogs |
 | `resources.qrc` | Compiles `style/app.qss` and its icon into the program, so the look loads from any folder |
@@ -50,7 +53,7 @@ Delete the three files to start again with the sample data.
 | `main.cpp` | Loads all data, then opens the main window |
 | `hospital0.cpp` | The original console version of the patient module (not part of the Qt build) |
 
-The logic files (`database`, `doctors`, `appointments`) are plain C++ with
+The logic files (`database`, `patients`, `doctors`, `appointments`) are plain C++ with
 no Qt code: structs, arrays with counters, functions, strings, loops and
 `fstream`. The `...tab` files only read the screen, call those functions
 and show the result.
@@ -80,29 +83,7 @@ button->setProperty("variant", "primary");   // the main action; or "danger"
 label->setProperty("role", "hint");           // grey helper text; see the top of app.qss
 ```
 
-`makeButton()` and `makeLabel()` in `uihelpers.h` do this for you. Plain widgets with no property (like the ones in
-`patientform.ui`) still get the base look automatically.
-
-## Wiring up the Patients tab (for Jhanzeb)
-
-Everything the patient screen needs already exists:
-
-- `patients[]` and `patientCount` (in `database.h`) are already loaded from
-  `patients.txt` when the program starts.
-- Use `findPatientIndex(id)` from `database.h`. It replaces the one in
-  `hospital0.cpp`.
-- After every add, update or delete, call `savePatients()`.
-- For the ID box, `readIdField(this, ui->idEdit, "Patient ID", id)` from
-  `uihelpers.h` shows the right error message for empty, non-numeric, zero
-  or negative IDs.
-- `trim()`, `isBlank()`, `parseInteger()` and `hasSeparator()` in
-  `database.h` help with the other checks (empty name, age 1 to 120, no `|`
-  in text).
-- Before deleting a patient, check whether they still have appointments
-  (look for `appointments[i].patientId == id`), the same way
-  `deleteDoctor()` does for doctors.
-- The Appointments tab redraws itself every time it is opened, so new
-  patient names show up there automatically.
+`makeButton()` and `makeLabel()` in `uihelpers.h` do this for you. Plain widgets with no property still get the base look automatically.
 
 ## Validation test checklist
 
@@ -124,10 +105,14 @@ Each of these should show a message box and change nothing:
 | 12 | Appointments | Date in the past |
 | 13 | Appointments | Appointment ID that already exists |
 | 14 | Appointments | Reschedule or cancel an appointment ID that does not exist |
-| 15 | Both | Search with an empty box, or a date not written as YYYY-MM-DD |
-| 16 | Doctors | A name, specialization or phone containing the `\|` character |
+| 15 | All | Search with an empty box, or a date not written as YYYY-MM-DD |
+| 16 | All | A name, disease, specialization or phone containing the `\|` character |
 | 17 | Startup | A damaged line typed into one of the `.txt` files |
-| 18 | Both | A full list (100 doctors / 200 appointments) |
+| 18 | All | A full list (100 patients / 100 doctors / 200 appointments) |
+| 19 | Patients | Empty name or disease |
+| 20 | Patients | Age empty, with letters, or outside 1 to 120 |
+| 21 | Patients | Patient ID with letters, `0`, or one that already exists |
+| 22 | Patients | Update or delete a patient ID that does not exist |
 
 Persistence check: add a doctor and book an appointment, close the
 program, open it again, and the records are still there.

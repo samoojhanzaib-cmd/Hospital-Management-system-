@@ -27,10 +27,11 @@ MainWindow::MainWindow(QWidget *parent)
     // ---------- One tab per module ----------
     tabs = new QTabWidget;
     tabs->setObjectName("mainTabs");
+    patientForm = new PatientForm;
     doctorTab = new DoctorTab;
     appointmentTab = new AppointmentTab;
 
-    tabs->addTab(buildPatientsPage(), "Patients");   // Jhanzeb's patient module
+    tabs->addTab(patientForm, "Patients");
     tabs->addTab(doctorTab, "Doctors");
     tabs->addTab(appointmentTab, "Appointments");
 
@@ -48,8 +49,16 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->setToolTip("Data folder: " + QString::fromStdString(getDataFolder()));
 
     // ---------- Connections ----------
-    // Appointments show doctor names (and deleting a doctor can cancel
-    // appointments), so the appointment table is redrawn when doctors change.
+    // Appointments show patient and doctor names (and deleting either can
+    // cancel appointments), so the appointment table is redrawn when they change.
+    connect(patientForm, &PatientForm::patientsChanged, appointmentTab, &AppointmentTab::refreshAll);
+    connect(patientForm, &PatientForm::patientsChanged, this, &MainWindow::updateCounts);
+    connect(patientForm, &PatientForm::statusMessage, this, &MainWindow::showStatus);
+    // Booking, cancelling or deleting changes the "Upcoming" counts on the other tabs
+    connect(appointmentTab, &AppointmentTab::appointmentsChanged, patientForm, &PatientForm::refreshTable);
+    connect(appointmentTab, &AppointmentTab::appointmentsChanged, doctorTab, &DoctorTab::refreshTable);
+    connect(doctorTab, &DoctorTab::doctorsChanged, patientForm, &PatientForm::refreshTable);
+    connect(patientForm, &PatientForm::patientsChanged, doctorTab, &DoctorTab::refreshTable);
     connect(doctorTab, &DoctorTab::doctorsChanged, appointmentTab, &AppointmentTab::refreshAll);
     connect(doctorTab, &DoctorTab::doctorsChanged, this, &MainWindow::updateCounts);
     connect(appointmentTab, &AppointmentTab::appointmentsChanged, this, &MainWindow::updateCounts);
@@ -84,24 +93,6 @@ QWidget *MainWindow::buildTopBar()
     return bar;
 }
 
-// Puts the patient screen (patientform.ui, unchanged) inside a card like
-// the other tabs.
-QWidget *MainWindow::buildPatientsPage()
-{
-    QFrame *card = makeCard();
-    QVBoxLayout *cardLayout = new QVBoxLayout(card);
-    cardLayout->setContentsMargins(16, 14, 16, 14);
-    cardLayout->setSpacing(10);
-    cardLayout->addWidget(makeLabel("Patients", "sectionTitle"));
-    cardLayout->addWidget(new PatientForm, 1);
-
-    QWidget *page = new QWidget;
-    QVBoxLayout *pageLayout = new QVBoxLayout(page);
-    pageLayout->setContentsMargins(16, 16, 16, 16);
-    pageLayout->addWidget(card);
-    return page;
-}
-
 void MainWindow::updateCounts()
 {
     countsLabel->setText(QString("%1 Patients  •  %2 Doctors  •  %3 Appointments")
@@ -113,8 +104,8 @@ void MainWindow::showStatus(const QString &message)
     statusBar()->showMessage(message, 8000);
 }
 
-// Patients can change on their own tab, so the appointment tab (which shows
-// patient names) is refreshed every time it is opened.
+// Redraws the appointment table every time its tab is opened, so it always
+// shows the latest names.
 void MainWindow::onTabChanged(int index)
 {
     if (tabs->widget(index) == appointmentTab) {

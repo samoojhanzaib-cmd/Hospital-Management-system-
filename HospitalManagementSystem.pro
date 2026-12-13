@@ -14,7 +14,8 @@ SOURCES += \
     doctortab.cpp \
     main.cpp \
     mainwindow.cpp \
-    patientform.cpp
+    patientform.cpp \
+    patients.cpp
 
 HEADERS += \
     appointments.h \
@@ -25,11 +26,11 @@ HEADERS += \
     doctortab.h \
     mainwindow.h \
     patientform.h \
+    patients.h \
     uihelpers.h
 
 FORMS += \
-    mainwindow.ui \
-    patientform.ui
+    mainwindow.ui
 
 # The stylesheet and its images are compiled into the program
 RESOURCES += \

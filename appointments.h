@@ -30,6 +30,15 @@ bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
 
 bool cancelAppointment(int id, string& error);
 
+// Marks an appointment as completed. Only allowed on or after its date.
+bool completeAppointment(int id, const string& today, string& error);
+
+// "Completed", "Today", "Upcoming" or "Past" (a booked one whose date has gone)
+string appointmentStatusText(const Appointment& appointment, const string& today);
+
+// Sorts a list of array indexes by date, then time (selection sort)
+void sortByDateTime(int indexes[], int count);
+
 // Fills 'results' with the array indexes of matching appointments and
 // returns how many matched. 'results' needs room for MAX_APPOINTMENTS.
 int searchAppointments(int searchBy, const string& query, int results[]);

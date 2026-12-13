@@ -115,6 +115,7 @@ bool bookAppointment(Appointment appointment, const string& today, string& error
         return false;
     }
 
+    appointment.status = STATUS_BOOKED;
     appointments[appointmentCount] = appointment;
     appointmentCount++;
 
@@ -131,6 +132,11 @@ bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
     int index = findAppointmentIndex(id);
     if (index == -1) {
         error = "No appointment with ID " + to_string(id) + " exists.";
+        return false;
+    }
+
+    if (appointments[index].status == STATUS_COMPLETED) {
+        error = "Appointment " + to_string(id) + " is already completed and cannot be rescheduled.";
         return false;
     }
 
@@ -166,6 +172,11 @@ bool cancelAppointment(int id, string& error)
         return false;
     }
 
+    if (appointments[index].status == STATUS_COMPLETED) {
+        error = "Appointment " + to_string(id) + " is already completed and cannot be cancelled.";
+        return false;
+    }
+
     // Shift every later appointment one box to the left; this frees the slot
     for (int i = index; i < appointmentCount - 1; i++) {
         appointments[i] = appointments[i + 1];
@@ -177,6 +188,63 @@ bool cancelAppointment(int id, string& error)
         return false;
     }
     return true;
+}
+
+bool completeAppointment(int id, const string& today, string& error)
+{
+    int index = findAppointmentIndex(id);
+    if (index == -1) {
+        error = "No appointment with ID " + to_string(id) + " exists.";
+        return false;
+    }
+    if (appointments[index].status == STATUS_COMPLETED) {
+        error = "Appointment " + to_string(id) + " is already marked as completed.";
+        return false;
+    }
+    if (appointments[index].date > today) {
+        error = "Appointment " + to_string(id) + " is on " + appointments[index].date +
+                ". It can only be marked as completed on or after that day.";
+        return false;
+    }
+
+    appointments[index].status = STATUS_COMPLETED;
+
+    if (!saveAppointments()) {
+        error = "The appointment was updated, but appointments.txt could not be saved.";
+        return false;
+    }
+    return true;
+}
+
+string appointmentStatusText(const Appointment& appointment, const string& today)
+{
+    if (appointment.status == STATUS_COMPLETED) {
+        return "Completed";
+    }
+    if (appointment.date == today) {
+        return "Today";
+    }
+    if (appointment.date > today) {
+        return "Upcoming";
+    }
+    return "Past";
+}
+
+void sortByDateTime(int indexes[], int count)
+{
+    for (int i = 0; i < count - 1; i++) {
+        int earliest = i;
+        for (int j = i + 1; j < count; j++) {
+            const Appointment& a = appointments[indexes[j]];
+            const Appointment& b = appointments[indexes[earliest]];
+            if (a.date + a.time < b.date + b.time) {
+                earliest = j;
+            }
+        }
+        int temp = indexes[i];
+        indexes[i] = indexes[earliest];
+        indexes[earliest] = temp;
+    }
 }
 
 int searchAppointments(int searchBy, const string& query, int results[])

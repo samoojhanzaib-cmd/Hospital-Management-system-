@@ -9,9 +9,11 @@
 // files after every change, so no data is lost when the program closes.
 //
 // File format: one record per line, fields separated by '|'.
-//   patients.txt      id|name|age|disease
-//   doctors.txt       id|name|specialization|phone
-//   appointments.txt  id|patientId|doctorId|date|time
+//   patients.txt      id|name|age|disease|password
+//   doctors.txt       id|name|specialization|phone|password
+//   appointments.txt  id|patientId|doctorId|date|time|status
+// Lines written before passwords and status existed (one field shorter)
+// still load: they get DEFAULT_PASSWORD or STATUS_BOOKED.
 // A '|' separator (instead of spaces) keeps multi-word names such as
 // "Dr. Sara Malik" or "Type 2 Diabetes" in one field.
 

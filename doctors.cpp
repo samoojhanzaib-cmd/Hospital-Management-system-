@@ -1,4 +1,5 @@
 #include "doctors.h"
+#include "accounts.h"
 #include "database.h"
 
 static const int MAX_NAME_LENGTH = 50;
@@ -28,6 +29,9 @@ bool validateDoctor(const Doctor& doctor, string& error)
     }
     if (!isValidPhone(doctor.phone)) {
         error = "Phone number must have 7 to 15 digits (you may use +, - and spaces).";
+        return false;
+    }
+    if (!isValidPassword(doctor.password, error)) {
         return false;
     }
     return true;

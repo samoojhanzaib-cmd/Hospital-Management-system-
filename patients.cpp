@@ -1,4 +1,5 @@
 #include "patients.h"
+#include "accounts.h"
 #include "database.h"
 
 static const int MAX_NAME_LENGTH = 50;
@@ -28,6 +29,9 @@ bool validatePatient(const Patient& patient, string& error)
     }
     if (hasSeparator(patient.name) || hasSeparator(patient.disease)) {
         error = "Fields cannot contain the '|' character.";
+        return false;
+    }
+    if (!isValidPassword(patient.password, error)) {
         return false;
     }
     return true;

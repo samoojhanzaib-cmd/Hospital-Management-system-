@@ -52,6 +52,7 @@ private:
     QLineEdit *nameEdit;
     QLineEdit *ageEdit;
     QLineEdit *diseaseEdit;
+    QLineEdit *passwordEdit;         // the patient's portal password
     QLabel *feedbackLabel;
 
     QComboBox *searchByBox;

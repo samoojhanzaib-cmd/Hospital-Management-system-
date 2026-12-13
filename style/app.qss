@@ -19,7 +19,7 @@
    Widgets opt in with dynamic properties:
      QFrame[role="card" | "topbar"]
      QPushButton[variant="primary" | "danger"]
-     QLabel[role="appName" | "summary" | "sectionTitle" | "hint" | "feedback" | "info"]
+     QLabel[role="appName" | "summary" | "sectionTitle" | "loginTitle" | "hint" | "feedback" | "info"]
      QLabel[tone="success" | "danger" | "warning" | "neutral"]
    ===================================================================== */
 
@@ -99,7 +99,13 @@ QFrame[role="card"] {
 
 QLabel[role="sectionTitle"] {
     color: #18181B;
-    font-size: 13px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel[role="loginTitle"] {
+    color: #18181B;
+    font-size: 20px;
     font-weight: 700;
 }
 
@@ -272,19 +278,6 @@ QHeaderView::section {
 QTableCornerButton::section {
     background: #FAFAFA;
     border: none;
-}
-
-/* ---------- Patients screen (patientform.ui) ----------
-   Its widgets have fixed sizes from Qt Designer (26px tall inputs), so
-   they get slimmer padding to keep text from being clipped. */
-QWidget#PatientForm QLineEdit,
-QWidget#PatientForm QComboBox,
-QWidget#PatientForm QSpinBox {
-    padding: 1px 6px;
-}
-
-QWidget#PatientForm QPushButton {
-    padding: 3px 10px;
 }
 
 /* ---------- Scrollbars ---------- */

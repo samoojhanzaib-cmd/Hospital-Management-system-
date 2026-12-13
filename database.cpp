@@ -286,10 +286,14 @@ static void loadPatients(string& report, int& problems)
             continue;
         }
 
-        string f[4];
+        string f[5];
         Patient p;
-        if (splitLine(line, f, 4) != 4) {
-            reportProblem(report, problems, PATIENTS_FILE, lineNumber, "expected 4 fields");
+        int fieldCount = splitLine(line, f, 5);
+        if (fieldCount == 4) {
+            f[4] = DEFAULT_PASSWORD;   // saved before passwords existed
+        }
+        if (fieldCount != 4 && fieldCount != 5) {
+            reportProblem(report, problems, PATIENTS_FILE, lineNumber, "expected 5 fields");
         } else if (!parseInteger(f[0], p.id) || p.id <= 0) {
             reportProblem(report, problems, PATIENTS_FILE, lineNumber, "invalid ID");
         } else if (findPatientIndex(p.id) != -1) {
@@ -298,11 +302,14 @@ static void loadPatients(string& report, int& problems)
             reportProblem(report, problems, PATIENTS_FILE, lineNumber, "empty name");
         } else if (!parseInteger(f[2], p.age) || p.age < 1 || p.age > 120) {
             reportProblem(report, problems, PATIENTS_FILE, lineNumber, "invalid age");
+        } else if (f[4].empty()) {
+            reportProblem(report, problems, PATIENTS_FILE, lineNumber, "empty password");
         } else if (patientCount >= MAX_PATIENTS) {
             reportProblem(report, problems, PATIENTS_FILE, lineNumber, "patient list is full");
         } else {
             p.name = f[1];
             p.disease = f[3];
+            p.password = f[4];
             patients[patientCount] = p;
             patientCount++;
         }
@@ -325,22 +332,29 @@ static void loadDoctors(string& report, int& problems)
             continue;
         }
 
-        string f[4];
+        string f[5];
         Doctor d;
-        if (splitLine(line, f, 4) != 4) {
-            reportProblem(report, problems, DOCTORS_FILE, lineNumber, "expected 4 fields");
+        int fieldCount = splitLine(line, f, 5);
+        if (fieldCount == 4) {
+            f[4] = DEFAULT_PASSWORD;   // saved before passwords existed
+        }
+        if (fieldCount != 4 && fieldCount != 5) {
+            reportProblem(report, problems, DOCTORS_FILE, lineNumber, "expected 5 fields");
         } else if (!parseInteger(f[0], d.id) || d.id <= 0) {
             reportProblem(report, problems, DOCTORS_FILE, lineNumber, "invalid ID");
         } else if (findDoctorIndex(d.id) != -1) {
             reportProblem(report, problems, DOCTORS_FILE, lineNumber, "duplicate ID");
         } else if (f[1].empty() || f[2].empty()) {
             reportProblem(report, problems, DOCTORS_FILE, lineNumber, "empty name or specialization");
+        } else if (f[4].empty()) {
+            reportProblem(report, problems, DOCTORS_FILE, lineNumber, "empty password");
         } else if (doctorCount >= MAX_DOCTORS) {
             reportProblem(report, problems, DOCTORS_FILE, lineNumber, "doctor list is full");
         } else {
             d.name = f[1];
             d.specialization = f[2];
             d.phone = f[3];
+            d.password = f[4];
             doctors[doctorCount] = d;
             doctorCount++;
         }
@@ -363,10 +377,14 @@ static void loadAppointments(string& report, int& problems)
             continue;
         }
 
-        string f[5];
+        string f[6];
         Appointment a;
-        if (splitLine(line, f, 5) != 5) {
-            reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "expected 5 fields");
+        int fieldCount = splitLine(line, f, 6);
+        if (fieldCount == 5) {
+            f[5] = STATUS_BOOKED;   // saved before status existed
+        }
+        if (fieldCount != 5 && fieldCount != 6) {
+            reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "expected 6 fields");
         } else if (!parseInteger(f[0], a.id) || a.id <= 0) {
             reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "invalid ID");
         } else if (findAppointmentIndex(a.id) != -1) {
@@ -376,11 +394,14 @@ static void loadAppointments(string& report, int& problems)
             reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "invalid patient or doctor ID");
         } else if (!isValidDate(f[3]) || !isValidTime(f[4])) {
             reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "invalid date or time");
+        } else if (f[5] != STATUS_BOOKED && f[5] != STATUS_COMPLETED) {
+            reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "invalid status");
         } else if (appointmentCount >= MAX_APPOINTMENTS) {
             reportProblem(report, problems, APPOINTMENTS_FILE, lineNumber, "appointment list is full");
         } else {
             a.date = f[3];
             a.time = f[4];
+            a.status = f[5];
             appointments[appointmentCount] = a;
             appointmentCount++;
         }
@@ -391,25 +412,25 @@ static void loadAppointments(string& report, int& problems)
 static void seedSampleData()
 {
     Patient samplePatients[5] = {
-        { 1, "Ali Raza", 34, "Hypertension" },
-        { 2, "Ayesha Khan", 27, "Migraine" },
-        { 3, "Usman Tariq", 52, "Type 2 Diabetes" },
-        { 4, "Fatima Noor", 8, "Asthma" },
-        { 5, "Bilal Ahmed", 45, "Lower back pain" }
+        { 1, "Ali Raza", 34, "Hypertension", DEFAULT_PASSWORD },
+        { 2, "Ayesha Khan", 27, "Migraine", DEFAULT_PASSWORD },
+        { 3, "Usman Tariq", 52, "Type 2 Diabetes", DEFAULT_PASSWORD },
+        { 4, "Fatima Noor", 8, "Asthma", DEFAULT_PASSWORD },
+        { 5, "Bilal Ahmed", 45, "Lower back pain", DEFAULT_PASSWORD }
     };
     Doctor sampleDoctors[5] = {
-        { 101, "Dr. Sara Malik", "Cardiology", "0300-1234567" },
-        { 102, "Dr. Imran Qureshi", "Neurology", "0321-7654321" },
-        { 103, "Dr. Hina Shah", "Pediatrics", "0333-1112233" },
-        { 104, "Dr. Kamran Javed", "Orthopedics", "0345-9988776" },
-        { 105, "Dr. Zainab Iqbal", "General Physician", "0312-4455667" }
+        { 101, "Dr. Sara Malik", "Cardiology", "0300-1234567", DEFAULT_PASSWORD },
+        { 102, "Dr. Imran Qureshi", "Neurology", "0321-7654321", DEFAULT_PASSWORD },
+        { 103, "Dr. Hina Shah", "Pediatrics", "0333-1112233", DEFAULT_PASSWORD },
+        { 104, "Dr. Kamran Javed", "Orthopedics", "0345-9988776", DEFAULT_PASSWORD },
+        { 105, "Dr. Zainab Iqbal", "General Physician", "0312-4455667", DEFAULT_PASSWORD }
     };
     Appointment sampleAppointments[5] = {
-        { 1001, 1, 101, "2026-12-14", "10:00" },
-        { 1002, 2, 102, "2026-12-14", "11:30" },
-        { 1003, 4, 103, "2026-12-15", "09:30" },
-        { 1004, 3, 105, "2026-12-15", "14:00" },
-        { 1005, 5, 104, "2026-12-16", "12:00" }
+        { 1001, 1, 101, "2026-12-14", "10:00", STATUS_BOOKED },
+        { 1002, 2, 102, "2026-12-14", "11:30", STATUS_BOOKED },
+        { 1003, 4, 103, "2026-12-15", "09:30", STATUS_BOOKED },
+        { 1004, 3, 105, "2026-12-15", "14:00", STATUS_BOOKED },
+        { 1005, 5, 104, "2026-12-16", "12:00", STATUS_BOOKED }
     };
 
     for (int i = 0; i < 5; i++) {
@@ -462,7 +483,8 @@ bool savePatients()
         file << patients[i].id << FIELD_SEPARATOR
              << patients[i].name << FIELD_SEPARATOR
              << patients[i].age << FIELD_SEPARATOR
-             << patients[i].disease << "\n";
+             << patients[i].disease << FIELD_SEPARATOR
+             << patients[i].password << "\n";
     }
     return file.good();
 }
@@ -477,7 +499,8 @@ bool saveDoctors()
         file << doctors[i].id << FIELD_SEPARATOR
              << doctors[i].name << FIELD_SEPARATOR
              << doctors[i].specialization << FIELD_SEPARATOR
-             << doctors[i].phone << "\n";
+             << doctors[i].phone << FIELD_SEPARATOR
+             << doctors[i].password << "\n";
     }
     return file.good();
 }
@@ -493,7 +516,8 @@ bool saveAppointments()
              << appointments[i].patientId << FIELD_SEPARATOR
              << appointments[i].doctorId << FIELD_SEPARATOR
              << appointments[i].date << FIELD_SEPARATOR
-             << appointments[i].time << "\n";
+             << appointments[i].time << FIELD_SEPARATOR
+             << appointments[i].status << "\n";
     }
     return file.good();
 }

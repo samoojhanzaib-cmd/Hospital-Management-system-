@@ -16,7 +16,7 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
-// The main window: a slim top bar with live record counts, one tab per
+// The admin window: a slim top bar with live record counts, one tab per
 // module (Patients, Doctors, Appointments) and a status bar for feedback.
 class MainWindow : public QMainWindow
 {
@@ -29,12 +29,14 @@ public:
 public slots:
     void showStatus(const QString &message);   // short message in the status bar
 
+signals:
+    void logoutRequested();
+
 private slots:
     void updateCounts();                       // record counts in the top bar
     void onTabChanged(int index);
 
 private:
-    QWidget *buildTopBar();
 
     Ui::MainWindow *ui;
     QTabWidget *tabs;

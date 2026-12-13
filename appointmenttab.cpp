@@ -29,13 +29,6 @@ static const int COL_DATE = 3;
 static const int COL_TIME = 4;
 static const int COL_STATUS = 5;
 
-// "2026-12-14" -> "Mon 14 Dec 2026"
-static QString friendlyDate(const string &date)
-{
-    QDate d = QDate::fromString(toQ(date), "yyyy-MM-dd");
-    return d.isValid() ? QLocale(QLocale::English).toString(d, "ddd d MMM yyyy") : toQ(date);
-}
-
 AppointmentTab::AppointmentTab(QWidget *parent)
     : QWidget(parent)
     , editingId(0)
@@ -273,37 +266,15 @@ void AppointmentTab::showRows(const int indexes[], int count)
     for (int i = 0; i < count; i++) {
         order[i] = indexes[i];
     }
-    for (int i = 0; i < count - 1; i++) {
-        int earliest = i;
-        for (int j = i + 1; j < count; j++) {
-            const Appointment &a = appointments[order[j]];
-            const Appointment &b = appointments[order[earliest]];
-            if (a.date + a.time < b.date + b.time) {
-                earliest = j;
-            }
-        }
-        int temp = order[i];
-        order[i] = order[earliest];
-        order[earliest] = temp;
-    }
+    sortByDateTime(order, count);
 
     string now = today();
     table->setRowCount(count);
     for (int row = 0; row < count; row++) {
         const Appointment &a = appointments[order[row]];
 
-        QString status;
-        QColor statusColor;
-        if (a.date == now) {
-            status = "Today";
-            statusColor = QColor("#A16207");
-        } else if (a.date > now) {
-            status = "Upcoming";
-            statusColor = QColor("#15803D");
-        } else {
-            status = "Past";
-            statusColor = QColor("#6B7280");
-        }
+        QString status = toQ(appointmentStatusText(a, now));
+        QColor statusColor = statusColorFor(status);
 
         setCell(table, row, COL_ID, QString::number(a.id));
         setCell(table, row, COL_PATIENT,
@@ -319,8 +290,8 @@ void AppointmentTab::showRows(const int indexes[], int count)
         QTableWidgetItem *statusItem = setCell(table, row, COL_STATUS, status);
         statusItem->setForeground(statusColor);
 
-        // Past appointments are shown in grey
-        if (status == "Past") {
+        // Finished appointments are shown in grey
+        if (status == "Past" || status == "Completed") {
             for (int column = COL_ID; column <= COL_TIME; column++) {
                 table->item(row, column)->setForeground(QColor("#6B7280"));
             }

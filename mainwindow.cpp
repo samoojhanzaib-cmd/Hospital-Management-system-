@@ -4,6 +4,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenuBar>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -40,7 +41,9 @@ MainWindow::MainWindow(QWidget *parent)
     QVBoxLayout *centralLayout = new QVBoxLayout(central);
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
-    centralLayout->addWidget(buildTopBar());
+    QPushButton *logoutButton = makeButton("Log Out");
+    countsLabel = makeLabel("", "summary");
+    centralLayout->addWidget(makeTopBar("Admin", countsLabel, logoutButton));
     centralLayout->addSpacing(4);
     centralLayout->addWidget(tabs, 1);
     setCentralWidget(central);
@@ -65,6 +68,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(doctorTab, &DoctorTab::statusMessage, this, &MainWindow::showStatus);
     connect(appointmentTab, &AppointmentTab::statusMessage, this, &MainWindow::showStatus);
     connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
+    connect(logoutButton, &QPushButton::clicked, this, &MainWindow::logoutRequested);
 
     updateCounts();
     statusBar()->showMessage(QString("Ready — loaded %1 patients, %2 doctors, %3 appointments")
@@ -74,23 +78,6 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     delete ui;
-}
-
-// A slim white strip: app name on the left, record counts on the right
-QWidget *MainWindow::buildTopBar()
-{
-    QFrame *bar = new QFrame;
-    bar->setProperty("role", "topbar");
-    bar->setFixedHeight(40);
-
-    countsLabel = makeLabel("", "summary");
-
-    QHBoxLayout *layout = new QHBoxLayout(bar);
-    layout->setContentsMargins(16, 0, 16, 0);
-    layout->addWidget(makeLabel("Hospital Management System", "appName"));
-    layout->addStretch(1);
-    layout->addWidget(countsLabel);
-    return bar;
 }
 
 void MainWindow::updateCounts()

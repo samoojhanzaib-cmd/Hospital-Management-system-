@@ -5,8 +5,12 @@
 // from style/app.qss; these helpers only tag widgets with the property
 // names that stylesheet understands (role, variant, tone).
 
+#include <QColor>
+#include <QDate>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLocale>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -118,6 +122,66 @@ inline QTableWidgetItem* setCell(QTableWidget* table, int row, int column, const
     QTableWidgetItem* item = new QTableWidgetItem(text);
     table->setItem(row, column, item);
     return item;
+}
+
+// "2026-12-14" -> "Mon 14 Dec 2026"
+inline QString friendlyDate(const string& date)
+{
+    QDate d = QDate::fromString(toQ(date), "yyyy-MM-dd");
+    return d.isValid() ? QLocale(QLocale::English).toString(d, "ddd d MMM yyyy") : toQ(date);
+}
+
+// Today's date as "YYYY-MM-DD"
+inline string todayText()
+{
+    return QDate::currentDate().toString("yyyy-MM-dd").toStdString();
+}
+
+// The ID in the first column of the selected table row, or 0 if no row is selected
+inline int selectedRowId(QTableWidget* table)
+{
+    QList<QTableWidgetItem*> items = table->selectedItems();
+    if (items.isEmpty()) {
+        return 0;
+    }
+    QTableWidgetItem* idItem = table->item(items.first()->row(), 0);
+    return idItem == nullptr ? 0 : idItem->text().toInt();
+}
+
+// The slim white strip at the top of every window:
+//   "Hospital Management System  |  <portal>"      <info>   [Log out]
+inline QFrame* makeTopBar(const QString& portal, QLabel* info, QPushButton* logoutButton)
+{
+    QFrame* bar = new QFrame;
+    bar->setProperty("role", "topbar");
+    bar->setFixedHeight(44);
+
+    QHBoxLayout* layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(16, 0, 12, 0);
+    layout->setSpacing(10);
+    layout->addWidget(makeLabel("Hospital Management System", "appName"));
+    layout->addWidget(makeLabel("|", "summary"));
+    layout->addWidget(makeLabel(portal, "summary"));
+    layout->addStretch(1);
+    layout->addWidget(info);
+    layout->addSpacing(6);
+    layout->addWidget(logoutButton);
+    return bar;
+}
+
+// Text colour for an appointment status in tables
+inline QColor statusColorFor(const QString& status)
+{
+    if (status == "Today") {
+        return QColor("#A16207");
+    }
+    if (status == "Upcoming") {
+        return QColor("#15803D");
+    }
+    if (status == "Completed") {
+        return QColor("#18181B");
+    }
+    return QColor("#6B7280");
 }
 
 // Highlights the row whose first column holds this ID (if it is shown)

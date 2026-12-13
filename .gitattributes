@@ -1,0 +1,3 @@
+# Every .h file in this project is a C++ header (GitHub would otherwise
+# guess C for headers that only declare functions)
+*.h linguist-language=C++

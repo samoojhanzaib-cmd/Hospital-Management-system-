@@ -68,6 +68,11 @@ QWidget *DoctorTab::buildFormBox()
     phoneEdit->setObjectName("doctorPhoneEdit");
     phoneEdit->setPlaceholderText("e.g. 0300-1234567");
 
+    passwordEdit = new QLineEdit;
+    passwordEdit->setObjectName("doctorPasswordEdit");
+    passwordEdit->setPlaceholderText("4 to 20 characters");
+    passwordEdit->setToolTip("The doctor logs in to the doctor portal with their ID and this password");
+
     QFormLayout *form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     form->setVerticalSpacing(8);
@@ -75,6 +80,7 @@ QWidget *DoctorTab::buildFormBox()
     form->addRow("Name:", nameEdit);
     form->addRow("Specialization:", specializationBox);
     form->addRow("Phone:", phoneEdit);
+    form->addRow("Password:", passwordEdit);
 
     QPushButton *addButton = makeButton("Add Doctor", "primary");
     QPushButton *updateButton = makeButton("Update");
@@ -275,6 +281,7 @@ bool DoctorTab::readForm(Doctor &doctor)
     doctor.name = nameEdit->text().toStdString();
     doctor.specialization = specializationBox->currentText().toStdString();
     doctor.phone = phoneEdit->text().toStdString();
+    doctor.password = passwordEdit->text().toStdString();
     return true;
 }
 
@@ -372,6 +379,7 @@ void DoctorTab::onClear()
     specializationBox->setCurrentIndex(-1);
     specializationBox->clearEditText();
     phoneEdit->clear();
+    passwordEdit->clear();
     feedbackLabel->clear();
     setEditing(0);
     nameEdit->setFocus();
@@ -446,6 +454,7 @@ void DoctorTab::onRowClicked(int row, int)
     nameEdit->setText(toQ(d.name));
     specializationBox->setEditText(toQ(d.specialization));
     phoneEdit->setText(toQ(d.phone));
+    passwordEdit->setText(toQ(d.password));
     feedbackLabel->clear();
     setEditing(d.id);
 }

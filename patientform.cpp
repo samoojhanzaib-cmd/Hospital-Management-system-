@@ -66,6 +66,11 @@ QWidget *PatientForm::buildFormBox()
     diseaseEdit->setObjectName("patientDiseaseEdit");
     diseaseEdit->setPlaceholderText("e.g. Hypertension");
 
+    passwordEdit = new QLineEdit;
+    passwordEdit->setObjectName("patientPasswordEdit");
+    passwordEdit->setPlaceholderText("4 to 20 characters");
+    passwordEdit->setToolTip("The patient logs in to the patient portal with their ID and this password");
+
     QFormLayout *form = new QFormLayout;
     form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     form->setVerticalSpacing(8);
@@ -73,6 +78,7 @@ QWidget *PatientForm::buildFormBox()
     form->addRow("Name:", nameEdit);
     form->addRow("Age:", ageEdit);
     form->addRow("Disease:", diseaseEdit);
+    form->addRow("Password:", passwordEdit);
 
     QPushButton *addButton = makeButton("Add Patient", "primary");
     QPushButton *updateButton = makeButton("Update");
@@ -286,6 +292,7 @@ bool PatientForm::readForm(Patient &patient)
 
     patient.name = nameEdit->text().toStdString();
     patient.disease = diseaseEdit->text().toStdString();
+    patient.password = passwordEdit->text().toStdString();
     return true;
 }
 
@@ -382,6 +389,7 @@ void PatientForm::onClear()
     nameEdit->clear();
     ageEdit->clear();
     diseaseEdit->clear();
+    passwordEdit->clear();
     feedbackLabel->clear();
     setEditing(0);
     nameEdit->setFocus();
@@ -456,6 +464,7 @@ void PatientForm::onRowClicked(int row, int)
     nameEdit->setText(toQ(p.name));
     ageEdit->setText(QString::number(p.age));
     diseaseEdit->setText(toQ(p.disease));
+    passwordEdit->setText(toQ(p.password));
     feedbackLabel->clear();
     setEditing(p.id);
 }

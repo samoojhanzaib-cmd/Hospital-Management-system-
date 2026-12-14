@@ -1,17 +1,17 @@
 #ifndef PATIENTPORTAL_H
 #define PATIENTPORTAL_H
 
+// patientportal.h
+// What a patient sees after logging in: their details, a form to book an
+// appointment with any doctor, and a table of their own appointments,
+// which they can cancel.
+
 #include <QMainWindow>
 
 class QComboBox;
 class QDateEdit;
-class QLabel;
-class QStackedWidget;
 class QTableWidget;
 
-// What a patient sees after logging in: their details, a form to book an
-// appointment with any doctor, and a list of their own appointments
-// (which they can cancel).
 class PatientPortal : public QMainWindow
 {
     Q_OBJECT
@@ -25,24 +25,20 @@ signals:
 private slots:
     void onBook();
     void onCancel();
-    void updateSlotHints();   // marks times the chosen doctor already has
+    void updateBookedSlots();   // marks the times the chosen doctor already has
 
 private:
     QWidget *buildDetailsCard();
     QWidget *buildBookingCard();
-    QWidget *buildListCard();
+    QWidget *buildAppointmentsCard();
     void refreshTable();
 
-    int patientId;
+    int patientId;              // the patient who is logged in
 
     QComboBox *doctorBox;
     QDateEdit *dateEdit;
     QComboBox *timeBox;
-    QLabel *feedbackLabel;
-
     QTableWidget *table;
-    QStackedWidget *tableStack;      // the table, or an empty-state message
-    QLabel *countLabel;
 };
 
 #endif // PATIENTPORTAL_H

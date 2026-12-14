@@ -1,15 +1,15 @@
 #ifndef DOCTORPORTAL_H
 #define DOCTORPORTAL_H
 
+// doctorportal.h
+// What a doctor sees after logging in: a table of their own appointments,
+// with each patient's age and disease. They can mark an appointment as
+// completed, or cancel it.
+
 #include <QMainWindow>
 
-class QComboBox;
-class QLabel;
-class QStackedWidget;
 class QTableWidget;
 
-// What a doctor sees after logging in: their own schedule with each
-// patient's details. They can mark an appointment as completed or cancel it.
 class DoctorPortal : public QMainWindow
 {
     Q_OBJECT
@@ -21,18 +21,14 @@ signals:
     void logoutRequested();
 
 private slots:
-    void refreshTable();
     void onComplete();
     void onCancel();
 
 private:
-    int doctorId;
+    void refreshTable();
 
-    QLabel *summaryLabel;            // "2 today  •  3 upcoming" in the top bar
-    QComboBox *filterBox;            // which appointments to show
+    int doctorId;          // the doctor who is logged in
     QTableWidget *table;
-    QStackedWidget *tableStack;      // the table, or an empty-state message
-    QLabel *countLabel;
 };
 
 #endif // DOCTORPORTAL_H

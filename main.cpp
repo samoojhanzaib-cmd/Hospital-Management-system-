@@ -1,99 +1,90 @@
-#include "mainwindow.h"
+// main.cpp
+// Where the program starts. It loads the data, then keeps showing the
+// login screen and opening the right window until the user closes it.
 
 #include <QApplication>
 #include <QFile>
-#include <QFont>
 #include <QMessageBox>
 
 #include "accounts.h"
 #include "database.h"
 #include "doctorportal.h"
 #include "logindialog.h"
+#include "mainwindow.h"
 #include "patientportal.h"
 
-// The stylesheet is compiled into the program (resources.qrc), so it loads
-// no matter which folder the program is started from. If it is ever
-// missing, the app still runs with Qt's default look.
-static void applyStyleSheet(QApplication& app)
-{
-    QFile file(":/style/app.qss");
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        app.setStyleSheet(QString::fromUtf8(file.readAll()));
-    } else {
-        qWarning("Stylesheet :/style/app.qss not found; using the default look.");
-    }
-}
-
-// Opens the window for whoever just logged in. 'loggedOut' becomes true
-// when they press Log Out (as opposed to just closing the window).
+// Opens the window for whoever just logged in.
+// 'loggedOut' is set to true if they press Log Out, so main() knows to
+// show the login screen again (instead of quitting).
+// The window is created with new, so it is a pointer. WA_DeleteOnClose
+// makes Qt delete it for us when the window is closed.
 static QMainWindow* openWindowFor(int role, int id, bool& loggedOut)
 {
-    QMainWindow* window = nullptr;
     if (role == ROLE_ADMIN) {
-        MainWindow* admin = new MainWindow;
-        QObject::connect(admin, &MainWindow::logoutRequested, [&loggedOut, admin] {
+        MainWindow* window = new MainWindow;
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        QObject::connect(window, &MainWindow::logoutRequested, [&loggedOut, window]() {
             loggedOut = true;
-            admin->close();
+            window->close();
         });
-        window = admin;
-    } else if (role == ROLE_DOCTOR) {
-        DoctorPortal* doctor = new DoctorPortal(id);
-        QObject::connect(doctor, &DoctorPortal::logoutRequested, [&loggedOut, doctor] {
-            loggedOut = true;
-            doctor->close();
-        });
-        window = doctor;
-    } else {
-        PatientPortal* patient = new PatientPortal(id);
-        QObject::connect(patient, &PatientPortal::logoutRequested, [&loggedOut, patient] {
-            loggedOut = true;
-            patient->close();
-        });
-        window = patient;
+        return window;
     }
-    window->setAttribute(Qt::WA_DeleteOnClose);   // free it when it closes
+
+    if (role == ROLE_DOCTOR) {
+        DoctorPortal* window = new DoctorPortal(id);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        QObject::connect(window, &DoctorPortal::logoutRequested, [&loggedOut, window]() {
+            loggedOut = true;
+            window->close();
+        });
+        return window;
+    }
+
+    PatientPortal* window = new PatientPortal(id);
+    window->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(window, &PatientPortal::logoutRequested, [&loggedOut, window]() {
+        loggedOut = true;
+        window->close();
+    });
     return window;
 }
 
 int main(int argc, char *argv[])
 {
-    QApplication a(argc, argv);
-    QApplication::setApplicationName("Hospital Management System");
-    QFont font("Tahoma", 10);
-    font.setFamilies({ "Tahoma", "Segoe UI" });    // Segoe UI if Tahoma is missing
-    QApplication::setFont(font);
-    applyStyleSheet(a);
+    QApplication app(argc, argv);
+    app.setFont(QFont("Tahoma", 10));
 
-    // Keep patients.txt, doctors.txt and appointments.txt next to the program
-    setDataFolder(QCoreApplication::applicationDirPath().toStdString());
-
-    // Load every record before any screen is built
-    string report;
-    int skipped = loadAllData(report);
-    if (skipped > 0) {
-        QMessageBox::warning(nullptr, "Some Records Were Skipped",
-                             QString("%1 damaged line(s) in the data files were skipped:\n\n%2")
-                                 .arg(skipped)
-                                 .arg(QString::fromStdString(report)));
+    // Load our stylesheet (colours, borders, buttons). It is built into the
+    // program through resources.qrc, so it is always found.
+    QFile styleFile(":/style/app.qss");
+    if (styleFile.open(QFile::ReadOnly)) {
+        app.setStyleSheet(styleFile.readAll());
     }
 
-    // Log in -> use the app -> Log Out -> log in again, until a window is
-    // closed or the login screen is cancelled.
-    int result = 0;
+    // Keep the .txt files in the same folder as the program, then load them
+    setDataFolder(QCoreApplication::applicationDirPath().toStdString());
+    int skipped = loadAllData();
+    if (skipped > 0) {
+        QMessageBox::warning(nullptr, "Damaged Records",
+                             QString("%1 damaged line(s) in the data files were skipped.").arg(skipped));
+    }
+
+    // Log in, use the program, log out, log in again... until the user
+    // closes the login screen or closes a window without logging out.
     while (true) {
         LoginDialog login;
         if (login.exec() != QDialog::Accepted) {
-            break;
+            break;   // the login screen was closed
         }
 
         bool loggedOut = false;
         QMainWindow* window = openWindowFor(login.role(), login.userId(), loggedOut);
         window->show();
-        result = QApplication::exec();   // returns when the window closes
+        app.exec();   // runs until that window closes
 
         if (!loggedOut) {
-            break;
+            break;    // the window was closed with the X, so quit
         }
     }
-    return result;
+    return 0;
 }

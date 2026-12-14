@@ -1,102 +1,54 @@
-#include "mainwindow.h"
-#include "ui_mainwindow.h"
+// mainwindow.cpp
+// Builds the admin window and connects the three tabs to each other.
 
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QMenuBar>
-#include <QPushButton>
-#include <QStatusBar>
+#include "mainwindow.h"
+
 #include <QTabWidget>
 #include <QVBoxLayout>
 
 #include "appointmenttab.h"
-#include "database.h"
 #include "doctortab.h"
 #include "patientform.h"
 #include "uihelpers.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , ui(new Ui::MainWindow)
 {
-    ui->setupUi(this);
-    setWindowTitle("Hospital Management System");
-    setMinimumSize(980, 620);
+    setWindowTitle("Hospital Management System - Admin");
     resize(1200, 740);
-    menuBar()->hide();   // the app has no menus; the tabs are the navigation
 
-    // ---------- One tab per module ----------
-    tabs = new QTabWidget;
-    tabs->setObjectName("mainTabs");
+    // One tab per module
     patientForm = new PatientForm;
     doctorTab = new DoctorTab;
     appointmentTab = new AppointmentTab;
 
+    QTabWidget *tabs = new QTabWidget;
     tabs->addTab(patientForm, "Patients");
     tabs->addTab(doctorTab, "Doctors");
     tabs->addTab(appointmentTab, "Appointments");
 
-    // ---------- Top bar above the tabs ----------
-    QWidget *central = new QWidget;
-    QVBoxLayout *centralLayout = new QVBoxLayout(central);
-    centralLayout->setContentsMargins(0, 0, 0, 0);
-    centralLayout->setSpacing(0);
+    // The header bar goes above the tabs
     QPushButton *logoutButton = makeButton("Log Out");
-    countsLabel = makeLabel("", "summary");
-    centralLayout->addWidget(makeTopBar("Admin", countsLabel, logoutButton));
-    centralLayout->addSpacing(4);
-    centralLayout->addWidget(tabs, 1);
-    setCentralWidget(central);
+    QWidget *page = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(page);
+    layout->addWidget(makeHeader("Admin", logoutButton));
+    layout->addWidget(tabs, 1);
+    setCentralWidget(page);
 
-    statusBar()->setSizeGripEnabled(false);
-    statusBar()->setToolTip("Data folder: " + QString::fromStdString(getDataFolder()));
-
-    // ---------- Connections ----------
-    // Appointments show patient and doctor names (and deleting either can
-    // cancel appointments), so the appointment table is redrawn when they change.
-    connect(patientForm, &PatientForm::patientsChanged, appointmentTab, &AppointmentTab::refreshAll);
-    connect(patientForm, &PatientForm::patientsChanged, this, &MainWindow::updateCounts);
-    connect(patientForm, &PatientForm::statusMessage, this, &MainWindow::showStatus);
-    // Booking, cancelling or deleting changes the "Upcoming" counts on the other tabs
-    connect(appointmentTab, &AppointmentTab::appointmentsChanged, patientForm, &PatientForm::refreshTable);
-    connect(appointmentTab, &AppointmentTab::appointmentsChanged, doctorTab, &DoctorTab::refreshTable);
-    connect(doctorTab, &DoctorTab::doctorsChanged, patientForm, &PatientForm::refreshTable);
-    connect(patientForm, &PatientForm::patientsChanged, doctorTab, &DoctorTab::refreshTable);
-    connect(doctorTab, &DoctorTab::doctorsChanged, appointmentTab, &AppointmentTab::refreshAll);
-    connect(doctorTab, &DoctorTab::doctorsChanged, this, &MainWindow::updateCounts);
-    connect(appointmentTab, &AppointmentTab::appointmentsChanged, this, &MainWindow::updateCounts);
-    connect(doctorTab, &DoctorTab::statusMessage, this, &MainWindow::showStatus);
-    connect(appointmentTab, &AppointmentTab::statusMessage, this, &MainWindow::showStatus);
-    connect(tabs, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
     connect(logoutButton, &QPushButton::clicked, this, &MainWindow::logoutRequested);
 
-    updateCounts();
-    statusBar()->showMessage(QString("Ready — loaded %1 patients, %2 doctors, %3 appointments")
-                                 .arg(patientCount).arg(doctorCount).arg(appointmentCount));
-}
+    // The tabs show each other's data, so when one changes something the
+    // others have to redraw:
+    //  - the appointments table shows patient and doctor names
+    //  - the patient and doctor tables show how many upcoming appointments
+    //    each person has
+    //  - deleting a patient or a doctor also deletes their appointments
+    connect(patientForm, &PatientForm::patientsChanged, appointmentTab, &AppointmentTab::refreshAll);
+    connect(patientForm, &PatientForm::patientsChanged, doctorTab, &DoctorTab::refreshTable);
 
-MainWindow::~MainWindow()
-{
-    delete ui;
-}
+    connect(doctorTab, &DoctorTab::doctorsChanged, appointmentTab, &AppointmentTab::refreshAll);
+    connect(doctorTab, &DoctorTab::doctorsChanged, patientForm, &PatientForm::refreshTable);
 
-void MainWindow::updateCounts()
-{
-    countsLabel->setText(QString("%1 Patients  •  %2 Doctors  •  %3 Appointments")
-                             .arg(patientCount).arg(doctorCount).arg(appointmentCount));
-}
-
-void MainWindow::showStatus(const QString &message)
-{
-    statusBar()->showMessage(message, 8000);
-}
-
-// Redraws the appointment table every time its tab is opened, so it always
-// shows the latest names.
-void MainWindow::onTabChanged(int index)
-{
-    if (tabs->widget(index) == appointmentTab) {
-        appointmentTab->refreshAll();
-    }
-    updateCounts();
+    connect(appointmentTab, &AppointmentTab::appointmentsChanged, patientForm, &PatientForm::refreshTable);
+    connect(appointmentTab, &AppointmentTab::appointmentsChanged, doctorTab, &DoctorTab::refreshTable);
 }

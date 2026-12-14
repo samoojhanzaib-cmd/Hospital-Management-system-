@@ -1,18 +1,18 @@
 #ifndef DOCTORTAB_H
 #define DOCTORTAB_H
 
+// doctortab.h
+// The "Doctors" tab in the admin window: a form on the left for adding,
+// updating and deleting doctors, and a table of doctors on the right.
+
 #include <QWidget>
 
 #include "data.h"
 
 class QComboBox;
-class QLabel;
 class QLineEdit;
-class QStackedWidget;
 class QTableWidget;
 
-// The "Doctors" tab: a form on the left (add / update / delete) and a
-// searchable list of doctors on the right.
 class DoctorTab : public QWidget
 {
     Q_OBJECT
@@ -21,44 +21,37 @@ public:
     explicit DoctorTab(QWidget *parent = nullptr);
 
 public slots:
-    void refreshTable();          // shows every doctor again
+    void refreshTable();   // shows every doctor again
 
 signals:
-    void doctorsChanged();        // a doctor was added, updated or deleted
-    void statusMessage(const QString &message);   // feedback for the status bar
+    void doctorsChanged(); // a doctor was added, updated or deleted
 
 private slots:
+    // One slot for each button, plus clicking on a row
     void onAdd();
     void onUpdate();
     void onDelete();
     void onClear();
     void onSearch();
     void onShowAll();
-    void onRowClicked(int row, int column);
-    void onSearchModeChanged(int index);
+    void onRowClicked(int row);
 
 private:
-    QWidget *buildFormBox();
-    QWidget *buildListBox();
+    QWidget *buildForm();
+    QWidget *buildList();
     bool readForm(Doctor &doctor);
     void showRows(const int indexes[], int count);
-    void showFeedback(const QString &text);
-    void setEditing(int doctorId);   // 0 = adding a new doctor
 
-    int editingId;                   // doctor loaded into the form, or 0
-
-    QLabel *formTitle;               // "New doctor" or "Edit doctor #id"
+    // The form
     QLineEdit *idEdit;
     QLineEdit *nameEdit;
     QComboBox *specializationBox;
     QLineEdit *phoneEdit;
-    QLineEdit *passwordEdit;         // the doctor's portal password
-    QLabel *feedbackLabel;
+    QLineEdit *passwordEdit;
 
+    // The search row and the table
     QComboBox *searchByBox;
     QLineEdit *searchEdit;
-    QLabel *countLabel;
-    QStackedWidget *tableStack;      // the table, or an empty-state message
     QTableWidget *table;
 };
 

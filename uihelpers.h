@@ -1,50 +1,41 @@
 #ifndef UIHELPERS_H
 #define UIHELPERS_H
 
-// Small helpers shared by the Qt screens. The look of every widget comes
-// from style/app.qss; these helpers only tag widgets with the property
-// names that stylesheet understands (role, variant, tone).
+// uihelpers.h
+// Small helper functions used by all the Qt screens, so we do not repeat
+// the same few lines in every file. The colours and borders themselves
+// are in style/app.qss.
 
-#include <QColor>
+#include <QComboBox>
 #include <QDate>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QLocale>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QString>
-#include <QStringList>
 #include <QStyle>
 #include <QTableWidget>
 
+#include "appointments.h"
 #include "database.h"
 
-// std::string -> QString
+// Qt uses QString and our logic uses std::string, so we convert a lot
 inline QString toQ(const string& text)
 {
     return QString::fromStdString(text);
 }
 
-// Re-applies the stylesheet after a property changed while the app runs
-inline void repolish(QWidget* widget)
+// Today's date as "YYYY-MM-DD", the same format the appointments use
+inline string todayText()
 {
-    widget->style()->unpolish(widget);
-    widget->style()->polish(widget);
-    widget->update();
+    return QDate::currentDate().toString("yyyy-MM-dd").toStdString();
 }
 
-// tone: "success", "danger", "warning", "neutral" or "" (none)
-inline void setTone(QWidget* widget, const char* tone)
-{
-    widget->setProperty("tone", tone);
-    repolish(widget);
-}
-
-// variant: "primary" (the main action), "danger" (deletes something)
-// or "" for a normal button
+// A push button. 'variant' picks the style from app.qss:
+// "primary" for the main action (black), "danger" for delete/cancel (red),
+// or nothing for a normal button.
 inline QPushButton* makeButton(const QString& text, const char* variant = "")
 {
     QPushButton* button = new QPushButton(text);
@@ -52,7 +43,7 @@ inline QPushButton* makeButton(const QString& text, const char* variant = "")
     return button;
 }
 
-// A label with a stylesheet role such as "hint" or "feedback"
+// A label with a 'role' that app.qss uses to style it, e.g. "sectionTitle"
 inline QLabel* makeLabel(const QString& text, const char* role)
 {
     QLabel* label = new QLabel(text);
@@ -60,8 +51,7 @@ inline QLabel* makeLabel(const QString& text, const char* role)
     return label;
 }
 
-
-// A flat white panel with a thin border that groups related controls
+// A white box with a thin border, used to group a form or a table
 inline QFrame* makeCard()
 {
     QFrame* card = new QFrame;
@@ -69,36 +59,47 @@ inline QFrame* makeCard()
     return card;
 }
 
-// Reads a whole-number ID (greater than zero) from a text box.
-// Shows a warning and returns false if the box is empty, has letters in it,
-// or holds zero or a negative number.
+// Changes a label's colour (e.g. "success" = green) while the program runs.
+// Qt only reads the stylesheet again if we "unpolish" and "polish" it.
+inline void setTone(QWidget* widget, const char* tone)
+{
+    widget->setProperty("tone", tone);
+    widget->style()->unpolish(widget);
+    widget->style()->polish(widget);
+}
+
+// The bar at the top of every window: who is logged in, and Log Out.
+inline QWidget* makeHeader(const QString& loggedInAs, QPushButton* logoutButton)
+{
+    QWidget* header = new QWidget;
+    QHBoxLayout* layout = new QHBoxLayout(header);
+    layout->setContentsMargins(16, 10, 16, 0);
+    layout->addWidget(new QLabel("Logged in as: " + loggedInAs));
+    layout->addStretch(1);   // pushes the button to the right
+    layout->addWidget(logoutButton);
+    return header;
+}
+
+// Reads an ID typed into a text box. If the box is empty, has letters in
+// it, or the number is 0 or less, it shows a warning and returns false.
 inline bool readIdField(QWidget* parent, QLineEdit* field, const QString& label, int& id)
 {
-    string text = field->text().toStdString();
-    if (isBlank(text)) {
-        QMessageBox::warning(parent, "Missing " + label,
-                             "Please enter the " + label + ".");
+    if (isBlank(field->text().toStdString())) {
+        QMessageBox::warning(parent, "Missing " + label, "Please enter the " + label + ".");
         field->setFocus();
         return false;
     }
-    if (!parseInteger(text, id)) {
+    if (!parseInteger(field->text().toStdString(), id) || id <= 0) {
         QMessageBox::warning(parent, "Invalid " + label,
-                             label + " must be a whole number (digits only).");
+                             label + " must be a whole number greater than zero.");
         field->setFocus();
-        field->selectAll();
-        return false;
-    }
-    if (id <= 0) {
-        QMessageBox::warning(parent, "Invalid " + label,
-                             label + " must be greater than zero.");
-        field->setFocus();
-        field->selectAll();
         return false;
     }
     return true;
 }
 
-// Gives a table the same read-only, whole-row-select look on every screen
+// Sets up a table the same way on every screen: column titles, read-only
+// cells, and clicking selects the whole row.
 inline void setUpTable(QTableWidget* table, const QStringList& headers)
 {
     table->setColumnCount(headers.size());
@@ -106,17 +107,15 @@ inline void setUpTable(QTableWidget* table, const QStringList& headers)
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
-    table->setShowGrid(false);    // rows are separated by a thin line in app.qss
-    table->setWordWrap(false);   // long names end in "..." instead of a squashed second line
-    table->setFocusPolicy(Qt::NoFocus);
-    table->setMouseTracking(true);  // needed for the row hover colour
-    table->verticalHeader()->setVisible(false);
-    table->verticalHeader()->setDefaultSectionSize(36);
-    table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    table->horizontalHeader()->setHighlightSections(false);
-    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->setVisible(false);   // hide the row numbers on the left
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+    // The ID column only holds short numbers, so it only gets the space it
+    // needs and the other columns (names, diseases...) get the rest
+    table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
 }
 
+// Puts some text into one cell of a table
 inline QTableWidgetItem* setCell(QTableWidget* table, int row, int column, const QString& text)
 {
     QTableWidgetItem* item = new QTableWidgetItem(text);
@@ -124,79 +123,54 @@ inline QTableWidgetItem* setCell(QTableWidget* table, int row, int column, const
     return item;
 }
 
-// "2026-12-14" -> "Mon 14 Dec 2026"
-inline QString friendlyDate(const string& date)
-{
-    QDate d = QDate::fromString(toQ(date), "yyyy-MM-dd");
-    return d.isValid() ? QLocale(QLocale::English).toString(d, "ddd d MMM yyyy") : toQ(date);
-}
-
-// Today's date as "YYYY-MM-DD"
-inline string todayText()
-{
-    return QDate::currentDate().toString("yyyy-MM-dd").toStdString();
-}
-
-// The ID in the first column of the selected table row, or 0 if no row is selected
+// Every table has the ID in column 0. This returns the ID of the row the
+// user clicked on, or 0 if no row is selected.
 inline int selectedRowId(QTableWidget* table)
 {
-    QList<QTableWidgetItem*> items = table->selectedItems();
-    if (items.isEmpty()) {
+    int row = table->currentRow();
+    if (row < 0 || table->item(row, 0) == nullptr) {
         return 0;
     }
-    QTableWidgetItem* idItem = table->item(items.first()->row(), 0);
-    return idItem == nullptr ? 0 : idItem->text().toInt();
+    return table->item(row, 0)->text().toInt();
 }
 
-// The slim white strip at the top of every window:
-//   "Hospital Management System  |  <portal>"      <info>   [Log out]
-inline QFrame* makeTopBar(const QString& portal, QLabel* info, QPushButton* logoutButton)
-{
-    QFrame* bar = new QFrame;
-    bar->setProperty("role", "topbar");
-    bar->setFixedHeight(44);
-
-    QHBoxLayout* layout = new QHBoxLayout(bar);
-    layout->setContentsMargins(16, 0, 12, 0);
-    layout->setSpacing(10);
-    layout->addWidget(makeLabel("Hospital Management System", "appName"));
-    layout->addWidget(makeLabel("|", "summary"));
-    layout->addWidget(makeLabel(portal, "summary"));
-    layout->addStretch(1);
-    layout->addWidget(info);
-    layout->addSpacing(6);
-    layout->addWidget(logoutButton);
-    return bar;
-}
-
-// Text colour for an appointment status in tables
-inline QColor statusColorFor(const QString& status)
-{
-    if (status == "Today") {
-        return QColor("#A16207");
-    }
-    if (status == "Upcoming") {
-        return QColor("#15803D");
-    }
-    if (status == "Completed") {
-        return QColor("#18181B");
-    }
-    return QColor("#6B7280");
-}
-
-// Highlights the row whose first column holds this ID (if it is shown)
+// Highlights the row that has this ID in column 0
 inline void selectRowWithId(QTableWidget* table, int id)
 {
-    QString wanted = QString::number(id);
     for (int row = 0; row < table->rowCount(); row++) {
-        QTableWidgetItem* item = table->item(row, 0);
-        if (item != nullptr && item->text() == wanted) {
+        if (table->item(row, 0)->text().toInt() == id) {
             table->selectRow(row);
-            table->scrollToItem(item);
             return;
         }
     }
     table->clearSelection();
+}
+
+// Fills a drop-down with half-hour time slots from 09:00 to 16:30.
+// The real time ("10:00") is stored as the item's data, so we can change
+// the text the user sees to "10:00 (booked)" without losing the time.
+inline void fillTimeSlots(QComboBox* timeBox)
+{
+    for (int hour = 9; hour <= 16; hour++) {
+        QString h = QString::number(hour).rightJustified(2, '0');   // 9 -> "09"
+        timeBox->addItem(h + ":00", h + ":00");
+        timeBox->addItem(h + ":30", h + ":30");
+    }
+}
+
+// Adds "(booked)" after every time this doctor already has on this date.
+// ignoreId is the appointment being rescheduled, so it does not count.
+inline void markBookedSlots(QComboBox* timeBox, int doctorId, const string& date, int ignoreId)
+{
+    for (int i = 0; i < timeBox->count(); i++) {
+        QString slot = timeBox->itemData(i).toString();
+        bool taken = findDoctorClash(doctorId, date, slot.toStdString(), ignoreId) != -1;
+        if (taken) {
+            timeBox->setItemText(i, slot + " (booked)");
+        } else {
+            timeBox->setItemText(i, slot);
+        }
+    }
 }
 
 #endif // UIHELPERS_H

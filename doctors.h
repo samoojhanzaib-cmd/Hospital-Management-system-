@@ -1,35 +1,37 @@
 #ifndef DOCTORS_H
 #define DOCTORS_H
 
-// Doctor module: add, update, delete and search doctors.
-// These functions only work with the arrays in database.h, so they have no
-// Qt code in them. Each one returns true on success; on failure it returns
-// false and puts a message for the user in 'error'.
+// doctors.h
+// Adding, editing, deleting and searching doctors.
+// There is no Qt code in here, only plain C++ working on the doctors array.
+// The functions that change something return true if it worked. If it did
+// not, they return false and put a message for the user in 'error'.
 
 #include "data.h"
 
-// Ways to search the doctor list
+// The choices in the "Search by" box on the Doctors tab
 const int SEARCH_DOCTOR_BY_SPECIALIZATION = 0;
 const int SEARCH_DOCTOR_BY_NAME = 1;
 const int SEARCH_DOCTOR_BY_ID = 2;
 
+// Checks every field of a doctor before we save it
 bool validateDoctor(const Doctor& doctor, string& error);
 
 bool addDoctor(Doctor doctor, string& error);
-bool updateDoctor(Doctor doctor, string& error);   // finds the doctor by doctor.id
+bool updateDoctor(Doctor doctor, string& error);   // finds the doctor using doctor.id
 
-// Suggests an unused ID: one more than the biggest ID so far (101 if empty)
+// The ID to suggest for a new doctor: one more than the biggest ID so far
 int nextDoctorId();
 
-// How many appointments are booked with this doctor
+// How many appointments this doctor has
 int countAppointmentsForDoctor(int doctorId);
 
 // Deletes a doctor. If the doctor still has appointments, it only goes
-// ahead when alsoCancelAppointments is true (and cancels them too).
+// ahead when alsoCancelAppointments is true, and then those are deleted too.
 bool deleteDoctor(int id, bool alsoCancelAppointments, string& error);
 
-// Fills 'results' with the array indexes of matching doctors and returns
-// how many matched. 'results' must have room for MAX_DOCTORS entries.
+// Puts the array positions of the matching doctors into 'results' and
+// returns how many were found. 'results' needs room for MAX_DOCTORS.
 int searchDoctors(int searchBy, const string& query, int results[]);
 
 #endif // DOCTORS_H

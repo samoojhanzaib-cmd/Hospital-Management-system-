@@ -1,27 +1,25 @@
 #ifndef DATA_H
 #define DATA_H
 
-// Shared record types for the whole Hospital Management System.
-// Every module (patients, doctors, appointments) uses these structs,
-// so they live in exactly one place.
+// data.h
+// The three record types the whole program works with: Patient, Doctor and
+// Appointment. Every other file includes this one, so if we ever add a
+// field to a record, this is the only place we have to change it.
 
 #include <string>
 using namespace std;
 
-// Maximum number of records each array can hold
+// How many records each array can hold. The arrays have a fixed size
+// because we are using plain arrays instead of vectors.
 const int MAX_PATIENTS = 100;
 const int MAX_DOCTORS = 100;
 const int MAX_APPOINTMENTS = 200;
 
-// Password given to records saved before passwords existed (and to the
-// sample records), so old data files still load and can log in.
-const string DEFAULT_PASSWORD = "1234";
-
-// Appointment status values
+// An appointment is either still booked, or the doctor has marked it done.
 const string STATUS_BOOKED = "Booked";
 const string STATUS_COMPLETED = "Completed";
 
-// One patient's record
+// One patient
 struct Patient {
     int id;
     string name;
@@ -30,7 +28,7 @@ struct Patient {
     string password;   // used to log in to the patient portal
 };
 
-// One doctor's record
+// One doctor
 struct Doctor {
     int id;
     string name;
@@ -39,14 +37,15 @@ struct Doctor {
     string password;   // used to log in to the doctor portal
 };
 
-// One booked appointment. It links a patient to a doctor at a date and time.
+// One appointment. It does not copy the patient's or doctor's details,
+// it only stores their IDs and we look the rest up when we need it.
 struct Appointment {
     int id;
     int patientId;
     int doctorId;
-    string date;   // "YYYY-MM-DD", e.g. "2026-12-12"
-    string time;   // "HH:MM", e.g. "10:30"
-    string status; // STATUS_BOOKED or STATUS_COMPLETED
+    string date;     // written as YYYY-MM-DD, for example 2026-12-14
+    string time;     // written as HH:MM, for example 10:30
+    string status;   // STATUS_BOOKED or STATUS_COMPLETED
 };
 
 #endif // DATA_H

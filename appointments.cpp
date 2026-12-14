@@ -1,19 +1,25 @@
+// appointments.cpp
+// The appointment module. The most important rule in the whole project is
+// in here: a doctor can never have two appointments at the same time.
+
 #include "appointments.h"
 #include "database.h"
 
 int findDoctorClash(int doctorId, const string& date, const string& time, int ignoreId)
 {
+    // Go through every appointment and look for the same doctor, date and time
     for (int i = 0; i < appointmentCount; i++) {
         if (appointments[i].id != ignoreId &&
             appointments[i].doctorId == doctorId &&
             appointments[i].date == date &&
             appointments[i].time == time) {
-            return i;
+            return i;   // found one, so this slot is taken
         }
     }
-    return -1;
+    return -1;          // no clash, the slot is free
 }
 
+// Same idea for the patient: one person cannot be in two places at once
 int findPatientClash(int patientId, const string& date, const string& time, int ignoreId)
 {
     for (int i = 0; i < appointmentCount; i++) {
@@ -29,6 +35,7 @@ int findPatientClash(int patientId, const string& date, const string& time, int 
 
 int nextAppointmentId()
 {
+    // Appointment IDs start at 1001
     int biggest = 1000;
     for (int i = 0; i < appointmentCount; i++) {
         if (appointments[i].id > biggest) {
@@ -41,17 +48,24 @@ int nextAppointmentId()
 string patientNameFor(int patientId)
 {
     int index = findPatientIndex(patientId);
-    return index == -1 ? "Unknown patient" : patients[index].name;
+    if (index == -1) {
+        return "Unknown patient";
+    }
+    return patients[index].name;
 }
 
 string doctorNameFor(int doctorId)
 {
     int index = findDoctorIndex(doctorId);
-    return index == -1 ? "Unknown doctor" : doctors[index].name;
+    if (index == -1) {
+        return "Unknown doctor";
+    }
+    return doctors[index].name;
 }
 
-// Checks the doctor, date and time of an appointment, and that neither the
-// doctor nor the patient is already busy in that slot.
+// The checks that booking and rescheduling have in common: the doctor
+// exists, the date and time are real, the date is not in the past, and
+// neither the doctor nor the patient is busy at that time.
 static bool checkSlot(const Appointment& a, const string& today, string& error)
 {
     if (findDoctorIndex(a.doctorId) == -1) {
@@ -66,7 +80,8 @@ static bool checkSlot(const Appointment& a, const string& today, string& error)
         error = "Time must be written as HH:MM (24-hour clock).";
         return false;
     }
-    // "YYYY-MM-DD" strings sort the same way as the dates they describe
+    // Dates written as YYYY-MM-DD can be compared like normal strings:
+    // "2026-12-01" < "2026-12-14" is true, just like the real dates.
     if (!today.empty() && a.date < today) {
         error = "You cannot book an appointment in the past (" + a.date + ").";
         return false;
@@ -115,6 +130,7 @@ bool bookAppointment(Appointment appointment, const string& today, string& error
         return false;
     }
 
+    // Everything is fine, so add it to the end of the array and save
     appointment.status = STATUS_BOOKED;
     appointments[appointmentCount] = appointment;
     appointmentCount++;
@@ -134,12 +150,13 @@ bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
         error = "No appointment with ID " + to_string(id) + " exists.";
         return false;
     }
-
     if (appointments[index].status == STATUS_COMPLETED) {
         error = "Appointment " + to_string(id) + " is already completed and cannot be rescheduled.";
         return false;
     }
 
+    // Make a copy with the new details and check the copy first. The real
+    // appointment is only changed once we know the new slot is fine.
     Appointment changed = appointments[index];
     changed.doctorId = newDoctorId;
     changed.date = trim(newDate);
@@ -171,13 +188,13 @@ bool cancelAppointment(int id, string& error)
         error = "No appointment with ID " + to_string(id) + " exists.";
         return false;
     }
-
     if (appointments[index].status == STATUS_COMPLETED) {
         error = "Appointment " + to_string(id) + " is already completed and cannot be cancelled.";
         return false;
     }
 
-    // Shift every later appointment one box to the left; this frees the slot
+    // Move every later appointment one place to the left. This removes the
+    // cancelled one, and its time slot becomes free for someone else.
     for (int i = index; i < appointmentCount - 1; i++) {
         appointments[i] = appointments[i + 1];
     }
@@ -201,6 +218,7 @@ bool completeAppointment(int id, const string& today, string& error)
         error = "Appointment " + to_string(id) + " is already marked as completed.";
         return false;
     }
+    // You cannot finish an appointment that has not happened yet
     if (appointments[index].date > today) {
         error = "Appointment " + to_string(id) + " is on " + appointments[index].date +
                 ". It can only be marked as completed on or after that day.";
@@ -230,6 +248,10 @@ string appointmentStatusText(const Appointment& appointment, const string& today
     return "Past";
 }
 
+// Selection sort. On each pass we find the earliest appointment in the
+// part that is not sorted yet, and swap it to the front of that part.
+// Joining date and time ("2026-12-14" + "10:00") gives one string that
+// sorts in the right order.
 void sortByDateTime(int indexes[], int count)
 {
     for (int i = 0; i < count - 1; i++) {
@@ -241,6 +263,8 @@ void sortByDateTime(int indexes[], int count)
                 earliest = j;
             }
         }
+
+        // Swap the earliest one into position i
         int temp = indexes[i];
         indexes[i] = indexes[earliest];
         indexes[earliest] = temp;
@@ -249,9 +273,11 @@ void sortByDateTime(int indexes[], int count)
 
 int searchAppointments(int searchBy, const string& query, int results[])
 {
-    string q = trim(query);
+    string text = trim(query);
+
+    // Every search except "by date" needs a number
     int wantedId = 0;
-    if (searchBy != SEARCH_APPOINTMENT_BY_DATE && !parseInteger(q, wantedId)) {
+    if (searchBy != SEARCH_APPOINTMENT_BY_DATE && !parseInteger(text, wantedId)) {
         return 0;
     }
 
@@ -264,8 +290,8 @@ int searchAppointments(int searchBy, const string& query, int results[])
             match = appointments[i].patientId == wantedId;
         } else if (searchBy == SEARCH_APPOINTMENT_BY_DOCTOR_ID) {
             match = appointments[i].doctorId == wantedId;
-        } else if (searchBy == SEARCH_APPOINTMENT_BY_DATE) {
-            match = appointments[i].date == q;
+        } else {
+            match = appointments[i].date == text;
         }
 
         if (match) {

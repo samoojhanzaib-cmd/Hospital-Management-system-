@@ -1,218 +1,149 @@
+// doctortab.cpp
+// The Doctors tab. The buttons here only read the form and call the
+// functions in doctors.cpp, which do the real checking and saving.
+
 #include "doctortab.h"
 
-#include <QComboBox>
-#include <QDate>
 #include <QFormLayout>
 #include <QGridLayout>
-#include <QFrame>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStackedWidget>
-#include <QTableWidget>
 #include <QVBoxLayout>
 
-#include "database.h"
 #include "doctors.h"
 #include "uihelpers.h"
 
-// Table columns
-static const int COL_ID = 0;
-static const int COL_NAME = 1;
-static const int COL_SPECIALIZATION = 2;
-static const int COL_PHONE = 3;
-static const int COL_UPCOMING = 4;
+// Column numbers in the table
+const int COL_ID = 0;
+const int COL_NAME = 1;
+const int COL_SPECIALIZATION = 2;
+const int COL_PHONE = 3;
+const int COL_UPCOMING = 4;
 
 DoctorTab::DoctorTab(QWidget *parent)
     : QWidget(parent)
-    , editingId(0)
 {
+    // Form on the left, table on the right (the table gets the extra space)
     QHBoxLayout *page = new QHBoxLayout(this);
-    page->setContentsMargins(16, 16, 16, 16);
-    page->setSpacing(16);
-    page->addWidget(buildFormBox());
-    page->addWidget(buildListBox(), 1);
+    page->addWidget(buildForm());
+    page->addWidget(buildList(), 1);
 
     refreshTable();
     onClear();
 }
 
-// ---------------------------------------------------------------------
-//  Layout
-// ---------------------------------------------------------------------
-
-QWidget *DoctorTab::buildFormBox()
+QWidget *DoctorTab::buildForm()
 {
-    QFrame *card = makeCard();
-    formTitle = makeLabel("New doctor", "sectionTitle");
-
     idEdit = new QLineEdit;
-    idEdit->setObjectName("doctorIdEdit");
-    idEdit->setPlaceholderText("e.g. 106");
-
     nameEdit = new QLineEdit;
-    nameEdit->setObjectName("doctorNameEdit");
-    nameEdit->setPlaceholderText("e.g. Dr. Ahmed Ali");
+    phoneEdit = new QLineEdit;
+    passwordEdit = new QLineEdit;
 
+    // The common specializations are in the list, but the admin can also
+    // type a different one because the box is editable
     specializationBox = new QComboBox;
-    specializationBox->setObjectName("specializationBox");
-    specializationBox->setEditable(true);   // common choices, but any text is allowed
-    specializationBox->setInsertPolicy(QComboBox::NoInsert);
+    specializationBox->setEditable(true);
     specializationBox->addItems({ "General Physician", "Cardiology", "Dermatology",
                                   "ENT", "Gynecology", "Neurology", "Ophthalmology",
                                   "Orthopedics", "Pediatrics", "Psychiatry" });
 
-    phoneEdit = new QLineEdit;
+    // Object names let our test program find these boxes
+    idEdit->setObjectName("doctorIdEdit");
+    nameEdit->setObjectName("doctorNameEdit");
+    specializationBox->setObjectName("specializationBox");
     phoneEdit->setObjectName("doctorPhoneEdit");
-    phoneEdit->setPlaceholderText("e.g. 0300-1234567");
-
-    passwordEdit = new QLineEdit;
     passwordEdit->setObjectName("doctorPasswordEdit");
-    passwordEdit->setPlaceholderText("4 to 20 characters");
-    passwordEdit->setToolTip("The doctor logs in to the doctor portal with their ID and this password");
 
+    // Each row of the form: a label on the left, a box on the right
     QFormLayout *form = new QFormLayout;
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    form->setVerticalSpacing(8);
     form->addRow("Doctor ID:", idEdit);
     form->addRow("Name:", nameEdit);
     form->addRow("Specialization:", specializationBox);
     form->addRow("Phone:", phoneEdit);
     form->addRow("Password:", passwordEdit);
 
+    // The four buttons. The second word picks the style from app.qss:
+    // "primary" is the dark main button and "danger" is the red one.
     QPushButton *addButton = makeButton("Add Doctor", "primary");
     QPushButton *updateButton = makeButton("Update");
     QPushButton *deleteButton = makeButton("Delete", "danger");
-    QPushButton *clearButton = makeButton("Clear / New");
-    addButton->setDefault(true);
-    addButton->setToolTip("Save the form as a new doctor");
-    updateButton->setToolTip("Save changes to the doctor with this ID");
-    deleteButton->setToolTip("Remove the doctor with this ID");
-    clearButton->setToolTip("Empty the form to add a new doctor");
+    QPushButton *clearButton = makeButton("Clear");
 
+    // Two rows of two buttons
     QGridLayout *buttons = new QGridLayout;
-    buttons->setSpacing(6);
     buttons->addWidget(addButton, 0, 0);
     buttons->addWidget(updateButton, 0, 1);
     buttons->addWidget(deleteButton, 1, 0);
     buttons->addWidget(clearButton, 1, 1);
 
-    QLabel *hint = makeLabel("Click a doctor in the list to edit or delete it.", "hint");
-    hint->setWordWrap(true);
-
-    feedbackLabel = makeLabel("", "feedback");
-    feedbackLabel->setWordWrap(true);
-
+    // Put the title, the form and the buttons together in one white card
+    QFrame *card = makeCard();
+    card->setFixedWidth(340);
     QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(16, 14, 16, 16);
-    layout->setSpacing(12);
-    layout->addWidget(formTitle);
+    layout->addWidget(makeLabel("Doctor details", "sectionTitle"));
     layout->addLayout(form);
     layout->addLayout(buttons);
-    layout->addWidget(hint);
-    layout->addWidget(feedbackLabel);
+    layout->addStretch(1);   // keeps the form at the top of the card
 
-    // The card keeps its natural height; the empty space goes below it
-    QWidget *column = new QWidget;
-    column->setFixedWidth(340);
-    QVBoxLayout *columnLayout = new QVBoxLayout(column);
-    columnLayout->setContentsMargins(0, 0, 0, 0);
-    columnLayout->addWidget(card);
-    columnLayout->addStretch(1);
-
+    // Tell Qt which function to run when each button is clicked
     connect(addButton, &QPushButton::clicked, this, &DoctorTab::onAdd);
     connect(updateButton, &QPushButton::clicked, this, &DoctorTab::onUpdate);
     connect(deleteButton, &QPushButton::clicked, this, &DoctorTab::onDelete);
     connect(clearButton, &QPushButton::clicked, this, &DoctorTab::onClear);
-    return column;
+    return card;
 }
 
-QWidget *DoctorTab::buildListBox()
+QWidget *DoctorTab::buildList()
 {
-    QFrame *card = makeCard();
-
-    // ---------- Search row ----------
+    // The number stored with each choice is the search type from doctors.h
     searchByBox = new QComboBox;
-    searchByBox->setObjectName("doctorSearchByBox");
     searchByBox->addItem("Specialization", SEARCH_DOCTOR_BY_SPECIALIZATION);
     searchByBox->addItem("Name", SEARCH_DOCTOR_BY_NAME);
     searchByBox->addItem("Doctor ID", SEARCH_DOCTOR_BY_ID);
+    searchByBox->setObjectName("doctorSearchByBox");
 
     searchEdit = new QLineEdit;
     searchEdit->setObjectName("doctorSearchEdit");
-    searchEdit->setClearButtonEnabled(true);
 
+    // The search row: [Search by] [text box] [Search] [Show All]
     QPushButton *searchButton = makeButton("Search");
-    QPushButton *showAllButton = makeButton("Show all");
+    QPushButton *showAllButton = makeButton("Show All");
 
     QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->setSpacing(6);
     searchRow->addWidget(new QLabel("Search by:"));
     searchRow->addWidget(searchByBox);
     searchRow->addWidget(searchEdit, 1);
     searchRow->addWidget(searchButton);
     searchRow->addWidget(showAllButton);
 
-    // ---------- Table ----------
+    // The table of doctors. setUpTable() gives it its column titles and
+    // makes the cells read-only (editing is done with the form instead).
     table = new QTableWidget;
     table->setObjectName("doctorTable");
     setUpTable(table, { "ID", "Name", "Specialization", "Phone", "Upcoming" });
-    QHeaderView *header = table->horizontalHeader();
-    header->setStretchLastSection(false);
-    header->setSectionResizeMode(COL_ID, QHeaderView::Fixed);
-    header->setSectionResizeMode(COL_NAME, QHeaderView::Stretch);
-    header->setSectionResizeMode(COL_SPECIALIZATION, QHeaderView::Stretch);
-    header->setSectionResizeMode(COL_PHONE, QHeaderView::Fixed);
-    header->setSectionResizeMode(COL_UPCOMING, QHeaderView::Fixed);
-    table->setColumnWidth(COL_ID, 60);
-    table->setColumnWidth(COL_PHONE, 130);
-    table->setColumnWidth(COL_UPCOMING, 80);
-    table->horizontalHeaderItem(COL_UPCOMING)->setToolTip("Appointments from today onwards");
 
-    // Shown instead of the table when there are no doctors at all
-    QLabel *empty = makeLabel("No doctors yet. Add one with the form on the left.", "hint");
-    empty->setAlignment(Qt::AlignCenter);
-
-    tableStack = new QStackedWidget;
-    tableStack->addWidget(table);
-    tableStack->addWidget(empty);
-
-    countLabel = makeLabel("", "hint");
-
+    // The title, the search row and the table go in the second card
+    QFrame *card = makeCard();
     QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(16, 14, 16, 12);
-    layout->setSpacing(10);
     layout->addWidget(makeLabel("Doctors", "sectionTitle"));
     layout->addLayout(searchRow);
-    layout->addWidget(tableStack, 1);
-    layout->addWidget(countLabel);
+    layout->addWidget(table);
 
     connect(searchButton, &QPushButton::clicked, this, &DoctorTab::onSearch);
-    connect(searchEdit, &QLineEdit::returnPressed, this, &DoctorTab::onSearch);
+    connect(searchEdit, &QLineEdit::returnPressed, this, &DoctorTab::onSearch);   // Enter key
     connect(showAllButton, &QPushButton::clicked, this, &DoctorTab::onShowAll);
     connect(table, &QTableWidget::cellClicked, this, &DoctorTab::onRowClicked);
-    connect(searchByBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &DoctorTab::onSearchModeChanged);
-    onSearchModeChanged(0);
     return card;
 }
 
-// ---------------------------------------------------------------------
-//  Table
-// ---------------------------------------------------------------------
-
-// Fills the table with the doctors at the given array indexes
+// Fills the table with the doctors at these positions in the array
 void DoctorTab::showRows(const int indexes[], int count)
 {
-    string today = QDate::currentDate().toString("yyyy-MM-dd").toStdString();
-
+    string today = todayText();
     table->setRowCount(count);
+
     for (int row = 0; row < count; row++) {
         const Doctor &d = doctors[indexes[row]];
 
-        // Appointments with this doctor from today onwards
+        // Count this doctor's appointments from today onwards
         int upcoming = 0;
         for (int i = 0; i < appointmentCount; i++) {
             if (appointments[i].doctorId == d.id && appointments[i].date >= today) {
@@ -220,27 +151,18 @@ void DoctorTab::showRows(const int indexes[], int count)
             }
         }
 
+        // One cell per column. Numbers have to be turned into text first.
         setCell(table, row, COL_ID, QString::number(d.id));
         setCell(table, row, COL_NAME, toQ(d.name));
         setCell(table, row, COL_SPECIALIZATION, toQ(d.specialization));
         setCell(table, row, COL_PHONE, toQ(d.phone));
         setCell(table, row, COL_UPCOMING, QString::number(upcoming));
     }
-
-    tableStack->setCurrentIndex(doctorCount == 0 ? 1 : 0);
-    if (count == doctorCount) {
-        countLabel->setText(QString("%1 doctor(s)").arg(doctorCount));
-    } else {
-        countLabel->setText(QString("Showing %1 of %2 doctor(s)").arg(count).arg(doctorCount));
-    }
-
-    if (editingId != 0) {
-        selectRowWithId(table, editingId);
-    }
 }
 
 void DoctorTab::refreshTable()
 {
+    // "Every doctor" is just positions 0, 1, 2, ... doctorCount - 1
     int all[MAX_DOCTORS];
     for (int i = 0; i < doctorCount; i++) {
         all[i] = i;
@@ -248,31 +170,8 @@ void DoctorTab::refreshTable()
     showRows(all, doctorCount);
 }
 
-void DoctorTab::showFeedback(const QString &text)
-{
-    feedbackLabel->setText(text);
-    setTone(feedbackLabel, "success");
-}
-
-// Switches the form between "adding a new doctor" and "editing doctor N"
-void DoctorTab::setEditing(int doctorId)
-{
-    editingId = doctorId;
-    if (doctorId == 0) {
-        formTitle->setText("New doctor");
-        table->clearSelection();
-    } else {
-        formTitle->setText(QString("Edit doctor #%1").arg(doctorId));
-        selectRowWithId(table, doctorId);
-    }
-}
-
-// ---------------------------------------------------------------------
-//  Form
-// ---------------------------------------------------------------------
-
-// Reads the form into a Doctor. The ID is checked here (it must be a
-// number); everything else is checked by validateDoctor() in doctors.cpp.
+// Copies the form into a Doctor struct. Only the ID is checked here; the
+// other fields are checked by validateDoctor() in doctors.cpp.
 bool DoctorTab::readForm(Doctor &doctor)
 {
     if (!readIdField(this, idEdit, "Doctor ID", doctor.id)) {
@@ -287,52 +186,49 @@ bool DoctorTab::readForm(Doctor &doctor)
 
 void DoctorTab::onAdd()
 {
-    feedbackLabel->clear();
     Doctor doctor;
+    // Copy the form into a Doctor. If the ID is wrong, readForm() has
+    // already shown a message, so we just stop here.
     if (!readForm(doctor)) {
         return;
     }
 
     string error;
+    // addDoctor() does all the checking. If something is wrong it
+    // returns false and explains why in "error".
     if (!addDoctor(doctor, error)) {
         QMessageBox::warning(this, "Cannot Add Doctor", toQ(error));
         return;
     }
 
+    QMessageBox::information(this, "Doctor Added", "The doctor has been added.");
     onClear();
     refreshTable();
-    QString name = toQ(doctors[findDoctorIndex(doctor.id)].name);
-    showFeedback(QString("%1 added to the directory.").arg(name));
-    emit statusMessage(QString("Doctor %1 (%2) added and saved to doctors.txt.")
-                           .arg(doctor.id).arg(name));
+    // Let the main window know, so the other tabs update as well
     emit doctorsChanged();
 }
 
 void DoctorTab::onUpdate()
 {
-    feedbackLabel->clear();
     Doctor doctor;
     if (!readForm(doctor)) {
         return;
     }
 
     string error;
+    // Same as adding, but it replaces the doctor that has this ID
     if (!updateDoctor(doctor, error)) {
         QMessageBox::warning(this, "Cannot Update Doctor", toQ(error));
         return;
     }
 
-    editingId = doctor.id;
+    QMessageBox::information(this, "Doctor Updated", "The changes have been saved.");
     refreshTable();
-    setEditing(doctor.id);
-    showFeedback("Changes saved.");
-    emit statusMessage(QString("Doctor %1 updated and saved to doctors.txt.").arg(doctor.id));
     emit doctorsChanged();
 }
 
 void DoctorTab::onDelete()
 {
-    feedbackLabel->clear();
     int id;
     if (!readIdField(this, idEdit, "Doctor ID", id)) {
         return;
@@ -345,19 +241,19 @@ void DoctorTab::onDelete()
         return;
     }
 
-    QString name = toQ(doctors[index].name);
+    // Ask first, and warn if the doctor's appointments will go as well
+    QString question = QString("Delete %1?").arg(toQ(doctors[index].name));
     int booked = countAppointmentsForDoctor(id);
-    QString question = QString("Delete %1 (ID %2)?").arg(name).arg(id);
     if (booked > 0) {
-        question += QString("\n\nThis doctor has %1 appointment(s). "
-                            "They will be cancelled too.").arg(booked);
+        question += QString("\nTheir %1 appointment(s) will be cancelled too.").arg(booked);
     }
-
     if (QMessageBox::question(this, "Delete Doctor", question) != QMessageBox::Yes) {
         return;
     }
 
     string error;
+    // "true" means: also delete this doctor's appointments.
+    // The user already agreed to that in the question above.
     if (!deleteDoctor(id, true, error)) {
         QMessageBox::warning(this, "Cannot Delete Doctor", toQ(error));
         return;
@@ -365,13 +261,10 @@ void DoctorTab::onDelete()
 
     onClear();
     refreshTable();
-    showFeedback(QString("%1 was removed.").arg(name));
-    emit statusMessage(booked > 0
-                           ? QString("%1 deleted, along with %2 appointment(s).").arg(name).arg(booked)
-                           : QString("%1 deleted.").arg(name));
     emit doctorsChanged();
 }
 
+// Empties the form and puts the next free ID in the ID box
 void DoctorTab::onClear()
 {
     idEdit->setText(QString::number(nextDoctorId()));
@@ -380,55 +273,30 @@ void DoctorTab::onClear()
     specializationBox->clearEditText();
     phoneEdit->clear();
     passwordEdit->clear();
-    feedbackLabel->clear();
-    setEditing(0);
-    nameEdit->setFocus();
-}
-
-// ---------------------------------------------------------------------
-//  Search
-// ---------------------------------------------------------------------
-
-void DoctorTab::onSearchModeChanged(int)
-{
-    int searchBy = searchByBox->currentData().toInt();
-    if (searchBy == SEARCH_DOCTOR_BY_SPECIALIZATION) {
-        searchEdit->setPlaceholderText("Search specialization, e.g. Cardiology");
-    } else if (searchBy == SEARCH_DOCTOR_BY_NAME) {
-        searchEdit->setPlaceholderText("Search by name, e.g. Malik");
-    } else {
-        searchEdit->setPlaceholderText("Doctor ID, e.g. 101");
-    }
+    table->clearSelection();
 }
 
 void DoctorTab::onSearch()
 {
     string query = searchEdit->text().toStdString();
+    // The number we stored with each "Search by" choice in buildList()
     int searchBy = searchByBox->currentData().toInt();
 
     if (isBlank(query)) {
-        QMessageBox::warning(this, "Empty Search",
-                             "Type what you want to search for, or press Show all.");
-        searchEdit->setFocus();
+        QMessageBox::warning(this, "Empty Search", "Type something to search for.");
         return;
     }
 
-    int number;
-    if (searchBy == SEARCH_DOCTOR_BY_ID && !parseInteger(query, number)) {
-        QMessageBox::warning(this, "Invalid Search", "Doctor ID must be a whole number.");
-        searchEdit->setFocus();
-        return;
-    }
-
+    // searchDoctors() fills "results" with the positions of the
+    // matching doctors in the array, and returns how many it found
     int results[MAX_DOCTORS];
     int found = searchDoctors(searchBy, query, results);
     if (found == 0) {
-        QMessageBox::information(this, "No Results",
-                                 QString("No doctor matches \"%1\".").arg(toQ(trim(query))));
+        QMessageBox::information(this, "No Results", "No doctor matches your search.");
         return;
     }
+    // Show only the matching doctors (Show All brings the rest back)
     showRows(results, found);
-    emit statusMessage(QString("%1 doctor(s) match \"%2\".").arg(found).arg(toQ(trim(query))));
 }
 
 void DoctorTab::onShowAll()
@@ -437,14 +305,10 @@ void DoctorTab::onShowAll()
     refreshTable();
 }
 
-// Clicking a row copies that doctor into the form for editing
-void DoctorTab::onRowClicked(int row, int)
+// Clicking a row copies that doctor into the form so it can be edited
+void DoctorTab::onRowClicked(int row)
 {
-    QTableWidgetItem *idItem = table->item(row, COL_ID);
-    if (idItem == nullptr) {
-        return;
-    }
-    int index = findDoctorIndex(idItem->text().toInt());
+    int index = findDoctorIndex(table->item(row, COL_ID)->text().toInt());
     if (index == -1) {
         return;
     }
@@ -455,6 +319,4 @@ void DoctorTab::onRowClicked(int row, int)
     specializationBox->setEditText(toQ(d.specialization));
     phoneEdit->setText(toQ(d.phone));
     passwordEdit->setText(toQ(d.password));
-    feedbackLabel->clear();
-    setEditing(d.id);
 }

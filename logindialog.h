@@ -1,14 +1,17 @@
 #ifndef LOGINDIALOG_H
 #define LOGINDIALOG_H
 
+// logindialog.h
+// The first screen. The user picks Admin, Doctor or Patient, then types
+// their username (or ID) and password. checkLogin() in accounts.cpp does
+// the actual checking.
+
 #include <QDialog>
 
 class QComboBox;
 class QLabel;
 class QLineEdit;
 
-// The first screen: choose Admin, Doctor or Patient, then enter a
-// username/ID and password. checkLogin() in accounts.cpp does the checking.
 class LoginDialog : public QDialog
 {
     Q_OBJECT
@@ -16,16 +19,17 @@ class LoginDialog : public QDialog
 public:
     explicit LoginDialog(QWidget *parent = nullptr);
 
+    // After a successful login, main.cpp asks who logged in
     int role() const;     // ROLE_ADMIN, ROLE_DOCTOR or ROLE_PATIENT
-    int userId() const;   // the doctor's or patient's ID (0 for admin)
+    int userId() const;   // the doctor's or patient's ID (0 for the admin)
 
 private slots:
     void onLogin();
-    void onRoleChanged(int index);
+    void onRoleChanged();
 
 private:
     QComboBox *roleBox;
-    QLabel *userLabel;
+    QLabel *userLabel;       // says "Username:", "Doctor ID:" or "Patient ID:"
     QLineEdit *userEdit;
     QLineEdit *passwordEdit;
 

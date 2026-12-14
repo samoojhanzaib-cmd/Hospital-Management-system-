@@ -1,12 +1,9 @@
+// logindialog.cpp
+// The login screen.
+
 #include "logindialog.h"
 
-#include <QComboBox>
 #include <QFormLayout>
-#include <QFrame>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
 #include <QVBoxLayout>
 
 #include "accounts.h"
@@ -14,62 +11,55 @@
 
 LoginDialog::LoginDialog(QWidget *parent)
     : QDialog(parent)
-    , loggedInRole(ROLE_ADMIN)
-    , loggedInId(0)
 {
-    setWindowTitle("Log in - Hospital Management System");
-    setFixedSize(440, 400);
+    loggedInRole = ROLE_ADMIN;
+    loggedInId = 0;
 
+    setWindowTitle("Hospital Management System - Log In");
+    setFixedSize(420, 300);
+
+    // The number stored with each choice is the ROLE_ constant
     roleBox = new QComboBox;
-    roleBox->setObjectName("loginRoleBox");
     roleBox->addItem("Admin", ROLE_ADMIN);
     roleBox->addItem("Doctor", ROLE_DOCTOR);
     roleBox->addItem("Patient", ROLE_PATIENT);
 
-    userLabel = new QLabel;
+    // The text of this label changes with the role (see onRoleChanged)
+    userLabel = new QLabel("Username:");
     userEdit = new QLineEdit;
-    userEdit->setObjectName("loginUserEdit");
-
     passwordEdit = new QLineEdit;
+    passwordEdit->setEchoMode(QLineEdit::Password);   // shows dots instead of letters
+
+    // Object names let our test program find these boxes
+    roleBox->setObjectName("loginRoleBox");
+    userEdit->setObjectName("loginUserEdit");
     passwordEdit->setObjectName("loginPasswordEdit");
-    passwordEdit->setEchoMode(QLineEdit::Password);
 
     QFormLayout *form = new QFormLayout;
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    form->setVerticalSpacing(10);
     form->addRow("Log in as:", roleBox);
     form->addRow(userLabel, userEdit);
     form->addRow("Password:", passwordEdit);
 
     QPushButton *loginButton = makeButton("Log In", "primary");
-    loginButton->setDefault(true);
+    loginButton->setDefault(true);   // pressing Enter clicks it
 
-    QLabel *demo = makeLabel("Sample logins: admin / admin123.\n"
-                             "Doctors 101-105 and patients 1-5 use the password 1234.",
-                             "hint");
-    demo->setWordWrap(true);
+    // The sample accounts, so whoever is testing the program can log in
+    QLabel *samples = new QLabel("Admin: admin / admin123\n"
+                                 "Doctors 101-105 and patients 1-5: password 1234");
 
-    // ---------- The card in the middle of the window ----------
-    QFrame *card = makeCard();
-    QVBoxLayout *cardLayout = new QVBoxLayout(card);
-    cardLayout->setContentsMargins(24, 20, 24, 22);
-    cardLayout->setSpacing(14);
-    cardLayout->addWidget(makeLabel("Hospital Management System", "loginTitle"));
-    cardLayout->addWidget(makeLabel("Log in to continue.", "hint"));
-    cardLayout->addLayout(form);
-    cardLayout->addWidget(loginButton);
-    cardLayout->addWidget(demo);
+    // Everything stacked from top to bottom: title, form, button, sample logins
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(30, 24, 30, 24);
+    layout->addWidget(makeLabel("Hospital Management System", "loginTitle"));
+    layout->addSpacing(10);
+    layout->addLayout(form);
+    layout->addWidget(loginButton);
+    layout->addStretch(1);
+    layout->addWidget(samples);
 
-    QVBoxLayout *page = new QVBoxLayout(this);
-    page->setContentsMargins(28, 28, 28, 28);
-    page->addStretch(1);
-    page->addWidget(card);
-    page->addStretch(1);
-
+    // Tell Qt which function to run for the button and the role box
     connect(loginButton, &QPushButton::clicked, this, &LoginDialog::onLogin);
-    connect(roleBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &LoginDialog::onRoleChanged);
-    onRoleChanged(0);
+    connect(roleBox, &QComboBox::currentIndexChanged, this, &LoginDialog::onRoleChanged);
 }
 
 int LoginDialog::role() const
@@ -82,43 +72,38 @@ int LoginDialog::userId() const
     return loggedInId;
 }
 
-// The first box asks for a username (admin) or an ID (doctor / patient)
-void LoginDialog::onRoleChanged(int)
+// The admin logs in with a username, but doctors and patients use their
+// ID, so we change the label to match
+void LoginDialog::onRoleChanged()
 {
     int role = roleBox->currentData().toInt();
     if (role == ROLE_ADMIN) {
         userLabel->setText("Username:");
-        userEdit->setPlaceholderText("admin");
     } else if (role == ROLE_DOCTOR) {
         userLabel->setText("Doctor ID:");
-        userEdit->setPlaceholderText("e.g. 101");
     } else {
         userLabel->setText("Patient ID:");
-        userEdit->setPlaceholderText("e.g. 1");
     }
     userEdit->clear();
     passwordEdit->clear();
-    userEdit->setFocus();
 }
 
 void LoginDialog::onLogin()
 {
     int role = roleBox->currentData().toInt();
-    string error;
     int id;
+    string error;
+
+    // checkLogin() in accounts.cpp compares what was typed with the saved
+    // username/ID and password. If it is wrong we clear the password box.
     if (!checkLogin(role, userEdit->text().toStdString(),
                     passwordEdit->text().toStdString(), id, error)) {
         QMessageBox::warning(this, "Login Failed", toQ(error));
-        if (error == "Wrong password." || error == "Wrong username or password.") {
-            passwordEdit->clear();
-            passwordEdit->setFocus();
-        } else {
-            userEdit->setFocus();
-            userEdit->selectAll();
-        }
+        passwordEdit->clear();
         return;
     }
 
+    // Remember who logged in, then close the dialog with "Accepted"
     loggedInRole = role;
     loggedInId = id;
     accept();

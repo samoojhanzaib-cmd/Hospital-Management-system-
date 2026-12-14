@@ -1,25 +1,25 @@
 #ifndef DATABASE_H
 #define DATABASE_H
 
-// The file-based "database" for the Hospital Management System.
+// database.h
+// This is our "database". All the records are kept in three global arrays,
+// and each array has a counter that says how many places are in use.
 //
-// All records live in three global arrays (one per record type), each with
-// a counter that says how many boxes are actually in use. The arrays are
-// loaded from text files when the program starts and written back to the
-// files after every change, so no data is lost when the program closes.
+// The arrays are loaded from three text files when the program starts, and
+// a file is written again every time something in it changes. That way
+// nothing is lost when the program is closed.
 //
-// File format: one record per line, fields separated by '|'.
+// Each line in a file is one record, and the fields are separated by '|':
 //   patients.txt      id|name|age|disease|password
 //   doctors.txt       id|name|specialization|phone|password
 //   appointments.txt  id|patientId|doctorId|date|time|status
-// Lines written before passwords and status existed (one field shorter)
-// still load: they get DEFAULT_PASSWORD or STATUS_BOOKED.
-// A '|' separator (instead of spaces) keeps multi-word names such as
-// "Dr. Sara Malik" or "Type 2 Diabetes" in one field.
+// We use '|' instead of spaces so that names like "Dr. Sara Malik" stay
+// in one field.
 
 #include "data.h"
 
-// ---------- Shared record arrays ----------
+// The arrays themselves are created in database.cpp. "extern" just tells
+// the other files that they exist.
 extern Patient patients[MAX_PATIENTS];
 extern int patientCount;
 
@@ -31,34 +31,35 @@ extern int appointmentCount;
 
 const char FIELD_SEPARATOR = '|';
 
-// ---------- Where the .txt files are kept ----------
+// The folder the three .txt files are kept in (main.cpp sets this to the
+// folder the program is in).
 void setDataFolder(const string& folder);
-string getDataFolder();
 
-// ---------- Loading and saving ----------
-// Loads all three files. If none of them exist yet (first run), fills the
-// arrays with sample records and saves them. Returns the number of lines
-// that were skipped because they were damaged; 'report' explains each one.
-int loadAllData(string& report);
+// Loads all three files into the arrays. On the very first run there are
+// no files yet, so it fills in some sample records instead and saves them.
+// Returns how many lines had to be skipped because they were damaged.
+int loadAllData();
 
+// Write one array back to its file. They return false if the file could
+// not be written.
 bool savePatients();
 bool saveDoctors();
 bool saveAppointments();
 
-// ---------- Lookups (return the array index, or -1 if not found) ----------
+// Find a record by its ID. They return its position in the array, or -1
+// if there is no record with that ID.
 int findPatientIndex(int id);
 int findDoctorIndex(int id);
 int findAppointmentIndex(int id);
 
-// ---------- Text helpers used by every module ----------
-string trim(const string& text);
-bool isBlank(const string& text);
-string toLowerCase(const string& text);
+// Small text helpers that the other files use for checking input
+string trim(const string& text);                 // removes spaces at both ends
+bool isBlank(const string& text);                // empty or only spaces
 bool containsIgnoreCase(const string& text, const string& query);
-bool hasSeparator(const string& text);           // true if text contains '|'
+bool hasSeparator(const string& text);           // true if text has a '|' in it
 bool parseInteger(const string& text, int& value);
-bool isValidDate(const string& date);            // "YYYY-MM-DD"
-bool isValidTime(const string& time);            // "HH:MM"
-bool isValidPhone(const string& phone);          // 7 to 15 digits, may use + - and spaces
+bool isValidDate(const string& date);            // a real date as YYYY-MM-DD
+bool isValidTime(const string& time);            // a real time as HH:MM
+bool isValidPhone(const string& phone);          // 7 to 15 digits
 
 #endif // DATABASE_H

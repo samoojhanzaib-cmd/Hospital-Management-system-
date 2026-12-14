@@ -12,7 +12,7 @@ The program opens on a **login screen**. Choose Admin, Doctor or Patient:
 | Who | Logs in with | Sees |
 |---|---|---|
 | **Admin** | username `admin`, password `admin123` | The full system in three tabs (below) |
-| **Doctor** | Doctor ID + password | **Doctor portal**: their own schedule with each patient's age and disease, filtered by Upcoming / Today / Past / Completed / All. They can mark an appointment as completed (on or after its date) or cancel it |
+| **Doctor** | Doctor ID + password | **Doctor portal**: all their appointments, earliest first, with each patient's age and disease. They can mark an appointment as completed (on or after its date) or cancel it |
 | **Patient** | Patient ID + password | **Patient portal**: their details, a form to book an appointment with any doctor (taken times are marked), and their own appointments, which they can cancel |
 
 The sample doctors (101-105) and patients (1-5) all use the password `1234`.
@@ -25,7 +25,7 @@ The admin window has three tabs.
 |---|---|
 | **Patients** | Add, view in a table, search by name / disease / ID, update, delete |
 | **Doctors** | Add, view in a table, search by specialization / name / ID, update, delete |
-| **Appointments** | Book, view, search by appointment ID / patient ID / doctor ID / date, reschedule, cancel |
+| **Appointments** | Book (patient and doctor are picked from lists, taken times are marked), view, search by appointment ID / patient ID / doctor ID / date, reschedule, cancel |
 
 - All records are saved to text files after every change and loaded again
   when the program starts.
@@ -44,7 +44,7 @@ The admin window has three tabs.
 
 On the first run the program creates `patients.txt`, `doctors.txt` and
 `appointments.txt` with sample records, next to the program file (the
-build folder). Hover over the status bar at the bottom to see the exact folder.
+build folder).
 Delete the three files to start again with the sample data.
 
 ## Project structure
@@ -63,10 +63,10 @@ Delete the three files to start again with the sample data.
 | `patientportal.h/.cpp` | The patient portal (book and cancel own appointments) |
 | `doctorportal.h/.cpp` | The doctor portal (own schedule, mark completed, cancel) |
 | `patientform.h/.cpp` | The admin Patients tab |
-| `uihelpers.h` | Small helpers shared by the screens (buttons, labels, reading an ID box, table setup) |
+| `uihelpers.h` | Small helpers shared by the screens (buttons, labels, the "Logged in as" bar, reading an ID box, table setup, time slots) |
 | `style/app.qss` | The whole look of the app: colours, fonts, buttons, inputs, tables, tabs, dialogs |
 | `resources.qrc` | Compiles `style/app.qss` and its icon into the program, so the look loads from any folder |
-| `mainwindow.h/.cpp/.ui` | The admin window with the three tabs and the status bar |
+| `mainwindow.h/.cpp` | The admin window: a "Logged in as" bar with Log Out, and the three tabs |
 | `main.cpp` | Loads all data, shows the login screen, then opens the right window (and the login screen again after Log Out) |
 | `hospital0.cpp` | The original console version of the patient module (not part of the Qt build) |
 
@@ -87,13 +87,11 @@ appointments.txt  1001|1|101|2026-12-14|10:00|Booked
 ```
 
 The last field is the password (patients and doctors) or the status,
-`Booked` or `Completed` (appointments). Lines saved by older versions,
-without that last field, still load: they get the password `1234` or the
-status `Booked`.
+`Booked` or `Completed` (appointments).
 
 Blank lines are ignored. Damaged lines (wrong number of fields, bad ID,
-bad date...) are skipped, and a message box lists them when the program
-starts.
+blank name, bad date, a repeated ID...) are skipped, and a message box
+says how many were skipped when the program starts.
 
 ## Styling
 
@@ -120,13 +118,13 @@ Each of these should show a message box and change nothing:
 | 5 | Doctors | Doctor ID that already exists |
 | 6 | Doctors | Phone number with letters or too few digits |
 | 7 | Doctors | Update or delete an ID that does not exist |
-| 8 | Appointments | Patient ID that does not exist |
-| 9 | Appointments | Doctor ID that does not exist |
+| 8 | Appointments | Reschedule with a different patient picked |
+| 9 | Appointments | Reschedule without changing the doctor, date or time |
 | 10 | Appointments | Same doctor, same date and time as another appointment |
 | 11 | Appointments | Same patient booked twice at the same date and time |
 | 12 | Appointments | Date in the past |
-| 13 | Appointments | Appointment ID that already exists |
-| 14 | Appointments | Reschedule or cancel an appointment ID that does not exist |
+| 13 | Appointments | Cancel or reschedule a completed appointment |
+| 14 | Appointments | Reschedule or cancel with no appointment selected |
 | 15 | All | Search with an empty box, or a date not written as YYYY-MM-DD |
 | 16 | All | A name, disease, specialization or phone containing the `\|` character |
 | 17 | Startup | A damaged line typed into one of the `.txt` files |

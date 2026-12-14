@@ -1,38 +1,42 @@
 #ifndef PATIENTS_H
 #define PATIENTS_H
 
-// Patient module: add, update, delete and search patients.
-// These functions only work with the arrays in database.h, so they have no
-// Qt code in them. Each one returns true on success; on failure it returns
-// false and puts a message for the user in 'error'.
+// patients.h
+// Adding, editing, deleting and searching patients.
+// There is no Qt code in here, only plain C++ working on the patients array
+// from database.cpp. The functions that change something return true if it
+// worked. If it did not, they return false and put a message for the user
+// in 'error'.
 
 #include "data.h"
 
-// Ways to search the patient list
+// The choices in the "Search by" box on the Patients tab
 const int SEARCH_PATIENT_BY_NAME = 0;
 const int SEARCH_PATIENT_BY_DISEASE = 1;
 const int SEARCH_PATIENT_BY_ID = 2;
 
+// The youngest and oldest age we accept
 const int MIN_PATIENT_AGE = 1;
 const int MAX_PATIENT_AGE = 120;
 
+// Checks every field of a patient before we save it
 bool validatePatient(const Patient& patient, string& error);
 
 bool addPatient(Patient patient, string& error);
-bool updatePatient(Patient patient, string& error);   // finds the patient by patient.id
+bool updatePatient(Patient patient, string& error);   // finds the patient using patient.id
 
-// Suggests an unused ID: one more than the biggest ID so far (1 if empty)
+// The ID to suggest for a new patient: one more than the biggest ID so far
 int nextPatientId();
 
-// How many appointments are booked for this patient
+// How many appointments this patient has
 int countAppointmentsForPatient(int patientId);
 
 // Deletes a patient. If the patient still has appointments, it only goes
-// ahead when alsoCancelAppointments is true (and cancels them too).
+// ahead when alsoCancelAppointments is true, and then those are deleted too.
 bool deletePatient(int id, bool alsoCancelAppointments, string& error);
 
-// Fills 'results' with the array indexes of matching patients and returns
-// how many matched. 'results' must have room for MAX_PATIENTS entries.
+// Puts the array positions of the matching patients into 'results' and
+// returns how many were found. 'results' needs room for MAX_PATIENTS.
 int searchPatients(int searchBy, const string& query, int results[]);
 
 #endif // PATIENTS_H

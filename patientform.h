@@ -1,18 +1,18 @@
 #ifndef PATIENTFORM_H
 #define PATIENTFORM_H
 
+// patientform.h
+// The "Patients" tab in the admin window: a form on the left for adding,
+// updating and deleting patients, and a table of patients on the right.
+
 #include <QWidget>
 
 #include "data.h"
 
 class QComboBox;
-class QLabel;
 class QLineEdit;
-class QStackedWidget;
 class QTableWidget;
 
-// The "Patients" tab: a form on the left (add / update / delete) and a
-// searchable list of patients on the right.
 class PatientForm : public QWidget
 {
     Q_OBJECT
@@ -21,44 +21,37 @@ public:
     explicit PatientForm(QWidget *parent = nullptr);
 
 public slots:
-    void refreshTable();          // shows every patient again
+    void refreshTable();     // shows every patient again
 
 signals:
-    void patientsChanged();       // a patient was added, updated or deleted
-    void statusMessage(const QString &message);   // feedback for the status bar
+    void patientsChanged();  // a patient was added, updated or deleted
 
 private slots:
+    // One slot for each button, plus clicking on a row
     void onAdd();
     void onUpdate();
     void onDelete();
     void onClear();
     void onSearch();
     void onShowAll();
-    void onRowClicked(int row, int column);
-    void onSearchModeChanged(int index);
+    void onRowClicked(int row);
 
 private:
-    QWidget *buildFormBox();
-    QWidget *buildListBox();
+    QWidget *buildForm();
+    QWidget *buildList();
     bool readForm(Patient &patient);
     void showRows(const int indexes[], int count);
-    void showFeedback(const QString &text);
-    void setEditing(int patientId);  // 0 = adding a new patient
 
-    int editingId;                   // patient loaded into the form, or 0
-
-    QLabel *formTitle;               // "New patient" or "Edit patient #id"
+    // The form
     QLineEdit *idEdit;
     QLineEdit *nameEdit;
     QLineEdit *ageEdit;
     QLineEdit *diseaseEdit;
-    QLineEdit *passwordEdit;         // the patient's portal password
-    QLabel *feedbackLabel;
+    QLineEdit *passwordEdit;   // the password for the patient portal
 
+    // The search row and the table
     QComboBox *searchByBox;
     QLineEdit *searchEdit;
-    QLabel *countLabel;
-    QStackedWidget *tableStack;      // the table, or an empty-state message
     QTableWidget *table;
 };
 

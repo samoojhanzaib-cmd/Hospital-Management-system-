@@ -1,5 +1,9 @@
+// patients.cpp
+// The patient module. Everything here works on the patients array from
+// database.cpp, and saves patients.txt after each change.
+
 #include "patients.h"
-#include "accounts.h"
+#include "accounts.h"   // isValidPassword()
 #include "database.h"
 
 static const int MAX_NAME_LENGTH = 50;
@@ -27,17 +31,17 @@ bool validatePatient(const Patient& patient, string& error)
         error = "Disease cannot be empty.";
         return false;
     }
+    // A '|' would split the record into extra fields in patients.txt
     if (hasSeparator(patient.name) || hasSeparator(patient.disease)) {
         error = "Fields cannot contain the '|' character.";
         return false;
     }
-    if (!isValidPassword(patient.password, error)) {
-        return false;
-    }
-    return true;
+    // isValidPassword() writes its own error message
+    return isValidPassword(patient.password, error);
 }
 
-// Removes extra spaces around every text field
+// Removes extra spaces the user may have typed around the text fields.
+// The patient is passed by reference (&), so we change the caller's copy.
 static void cleanUp(Patient& patient)
 {
     patient.name = trim(patient.name);
@@ -59,6 +63,7 @@ bool addPatient(Patient patient, string& error)
         return false;
     }
 
+    // Put the new patient in the next free place in the array
     patients[patientCount] = patient;
     patientCount++;
 
@@ -75,12 +80,14 @@ bool updatePatient(Patient patient, string& error)
     if (!validatePatient(patient, error)) {
         return false;
     }
+
     int index = findPatientIndex(patient.id);
     if (index == -1) {
         error = "No patient with ID " + to_string(patient.id) + " exists.";
         return false;
     }
 
+    // Replace the old record with the new one
     patients[index] = patient;
 
     if (!savePatients()) {
@@ -92,6 +99,7 @@ bool updatePatient(Patient patient, string& error)
 
 int nextPatientId()
 {
+    // Patient IDs start at 1, so we begin from 0
     int biggest = 0;
     for (int i = 0; i < patientCount; i++) {
         if (patients[i].id > biggest) {
@@ -127,29 +135,28 @@ bool deletePatient(int id, bool alsoCancelAppointments, string& error)
         return false;
     }
 
-    // Shift every later patient one box to the left
+    // Remove the patient by moving every patient after it one place to the
+    // left. This writes over the deleted patient and keeps the order.
     for (int i = index; i < patientCount - 1; i++) {
         patients[i] = patients[i + 1];
     }
     patientCount--;
 
-    // Remove this patient's appointments, keeping the others in order
-    if (booked > 0) {
-        int kept = 0;
-        for (int i = 0; i < appointmentCount; i++) {
-            if (appointments[i].patientId != id) {
-                appointments[kept] = appointments[i];
-                kept++;
-            }
+    // Also remove this patient's appointments. 'kept' is where the next
+    // appointment we keep goes, so the others close up the gaps.
+    int kept = 0;
+    for (int i = 0; i < appointmentCount; i++) {
+        if (appointments[i].patientId != id) {
+            appointments[kept] = appointments[i];
+            kept++;
         }
-        appointmentCount = kept;
     }
+    appointmentCount = kept;
 
-    bool saved = savePatients();
-    if (booked > 0) {
-        saved = saveAppointments() && saved;
-    }
-    if (!saved) {
+    // Both files may have changed, so save both
+    bool savedPatients = savePatients();
+    bool savedAppointments = saveAppointments();
+    if (!savedPatients || !savedAppointments) {
         error = "The patient was deleted, but the files could not be saved.";
         return false;
     }
@@ -158,26 +165,27 @@ bool deletePatient(int id, bool alsoCancelAppointments, string& error)
 
 int searchPatients(int searchBy, const string& query, int results[])
 {
-    string q = trim(query);
-    int found = 0;
+    string text = trim(query);
 
+    // When searching by ID, the text has to be a number
     int wantedId = 0;
-    if (searchBy == SEARCH_PATIENT_BY_ID && !parseInteger(q, wantedId)) {
+    if (searchBy == SEARCH_PATIENT_BY_ID && !parseInteger(text, wantedId)) {
         return 0;
     }
 
+    int found = 0;
     for (int i = 0; i < patientCount; i++) {
         bool match = false;
         if (searchBy == SEARCH_PATIENT_BY_NAME) {
-            match = containsIgnoreCase(patients[i].name, q);
+            match = containsIgnoreCase(patients[i].name, text);   // "ali" finds "Ali Raza"
         } else if (searchBy == SEARCH_PATIENT_BY_DISEASE) {
-            match = containsIgnoreCase(patients[i].disease, q);
-        } else if (searchBy == SEARCH_PATIENT_BY_ID) {
+            match = containsIgnoreCase(patients[i].disease, text);
+        } else {
             match = patients[i].id == wantedId;
         }
 
         if (match) {
-            results[found] = i;
+            results[found] = i;   // remember where this patient is in the array
             found++;
         }
     }

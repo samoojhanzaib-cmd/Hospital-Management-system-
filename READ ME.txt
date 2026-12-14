@@ -1,0 +1,20 @@
+Jhanzeb - updated patient files
+
+These four files replace yours in the repo:
+  patients.h, patients.cpp, patientform.h, patientform.cpp
+
+What changed:
+- Lots of plain-English comments explaining each step.
+- Patients tab now matches the Doctors tab: removed the grey hint line,
+  the green feedback line, the "5 patient(s)" count, the empty-list
+  message, placeholders, tooltips and the "Edit patient #2" title.
+- Success now shows a short message box ("The patient has been added.").
+- The statusMessage signal is gone (there is no status bar any more).
+- The patient logic (checks, messages, delete with appointments) is the same.
+
+How to push:
+1. Pull first (Hassan pushed his part already).
+2. Copy these four files over yours in the project folder.
+3. Commit and push them (or upload them on GitHub with "Add files via upload").
+
+Tested: builds with no warnings, logic tests 96/96 and GUI tests 98/98 pass.

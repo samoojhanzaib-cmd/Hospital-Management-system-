@@ -45,7 +45,16 @@ The admin window has three tabs.
 On the first run the program creates `patients.txt`, `doctors.txt` and
 `appointments.txt` with sample records, next to the program file (the
 build folder).
-Delete the three files to start again with the sample data.
+Delete the three files to start again with the sample data. The sample
+appointments are for today and the next two days.
+
+## Tests
+
+`tests/logic_test.cpp` is a small console program that checks the logic
+files (130 checks). Open `tests/logic_test.pro` in Qt Creator and press
+**Run**. It prints the message for each wrong input it tries, and the number
+of checks that passed and failed. It uses its own `test_data` folder, so the
+real records are not touched.
 
 ## Project structure
 
@@ -68,6 +77,7 @@ Delete the three files to start again with the sample data.
 | `resources.qrc` | Compiles `style/app.qss` and its icon into the program, so the look loads from any folder |
 | `mainwindow.h/.cpp` | The admin window: a "Logged in as" bar with Log Out, and the three tabs |
 | `main.cpp` | Loads all data, shows the login screen, then opens the right window (and the login screen again after Log Out) |
+| `tests/` | The console test program for the logic files |
 | `hospital0.cpp` | The original console version of the patient module (not part of the Qt build) |
 
 The logic files (`database`, `accounts`, `patients`, `doctors`, `appointments`) are plain C++ with
@@ -91,7 +101,9 @@ The last field is the password (patients and doctors) or the status,
 
 Blank lines are ignored. Damaged lines (wrong number of fields, bad ID,
 blank name, bad date, a repeated ID...) are skipped, and a message box
-says how many were skipped when the program starts.
+says how many were skipped when the program starts. The original file is
+copied first (for example to `patients_backup.txt`), because the next save
+writes the file again without the damaged lines.
 
 ## Styling
 
@@ -100,7 +112,7 @@ property instead of writing their own styles, for example:
 
 ```cpp
 button->setProperty("variant", "primary");   // the main action; or "danger"
-label->setProperty("role", "hint");           // grey helper text; see the top of app.qss
+label->setProperty("role", "sectionTitle");   // a bold heading; see the top of app.qss
 ```
 
 `makeButton()` and `makeLabel()` in `uihelpers.h` do this for you. Plain widgets with no property still get the base look automatically.
@@ -122,7 +134,7 @@ Each of these should show a message box and change nothing:
 | 9 | Appointments | Reschedule without changing the doctor, date or time |
 | 10 | Appointments | Same doctor, same date and time as another appointment |
 | 11 | Appointments | Same patient booked twice at the same date and time |
-| 12 | Appointments | Date in the past |
+| 12 | Appointments | Date in the past, or a time that has already passed today |
 | 13 | Appointments | Cancel or reschedule a completed appointment |
 | 14 | Appointments | Reschedule or cancel with no appointment selected |
 | 15 | All | Search with an empty box, or a date not written as YYYY-MM-DD |

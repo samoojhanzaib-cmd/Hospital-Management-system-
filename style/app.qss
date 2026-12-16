@@ -68,18 +68,6 @@ QLabel[role="loginTitle"] {
     font-weight: bold;
 }
 
-QLabel[role="hint"] {
-    color: #71717A;
-}
-
-QLabel[role="feedback"] {
-    font-weight: bold;
-}
-
-/* setTone() in uihelpers.h switches between these */
-QLabel[tone="success"] { color: #15803D; }
-QLabel[tone="danger"]  { color: #DC2626; }
-
 
 /* ---------- Buttons ---------- */
 

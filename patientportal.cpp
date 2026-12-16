@@ -202,10 +202,10 @@ void PatientPortal::onBook()
     a.date = dateEdit->date().toString("yyyy-MM-dd").toStdString();
     a.time = timeBox->currentData().toString().toStdString();
 
-    // bookAppointment() checks the date and that the doctor and the
-    // patient are both free at that time
+    // bookAppointment() checks that the time has not passed yet, and that
+    // the doctor and the patient are both free then
     string error;
-    if (!bookAppointment(a, todayText(), error)) {
+    if (!bookAppointment(a, nowText(), error)) {
         QMessageBox::warning(this, "Cannot Book Appointment", toQ(error));
         return;
     }

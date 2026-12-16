@@ -66,7 +66,9 @@ int main(int argc, char *argv[])
     int skipped = loadAllData();
     if (skipped > 0) {
         QMessageBox::warning(nullptr, "Damaged Records",
-                             QString("%1 damaged line(s) in the data files were skipped.").arg(skipped));
+                             QString("%1 damaged line(s) in the data files were skipped.\n"
+                                     "A copy of the original file was saved with _backup in its name.")
+                                 .arg(skipped));
     }
 
     // Log in, use the program, log out, log in again... until the user

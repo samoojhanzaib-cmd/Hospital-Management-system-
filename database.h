@@ -37,7 +37,8 @@ void setDataFolder(const string& folder);
 
 // Loads all three files into the arrays. On the very first run there are
 // no files yet, so it fills in some sample records instead and saves them.
-// Returns how many lines had to be skipped because they were damaged.
+// Returns how many lines had to be skipped because they were damaged. A file
+// with damaged lines is copied first (e.g. to patients_backup.txt).
 int loadAllData();
 
 // Write one array back to its file. They return false if the file could

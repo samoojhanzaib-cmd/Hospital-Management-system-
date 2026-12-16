@@ -82,3 +82,8 @@ CMakeLists.txt.user*
 .uic/
 /build*/
 /.qtcreator/
+/.idea/
+
+# Made by the test program
+/tests/build*/
+test_data/

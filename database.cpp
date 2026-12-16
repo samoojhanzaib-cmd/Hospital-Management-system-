@@ -5,6 +5,7 @@
 #include "database.h"
 
 #include <cctype>    // isspace()
+#include <ctime>     // time() and strftime(), for the sample dates
 #include <fstream>   // ifstream and ofstream for reading and writing files
 #include <sstream>   // stringstream, used to split a line at each '|'
 
@@ -251,11 +252,12 @@ static int splitLine(const string& line, string fields[], int maxFields)
 
 // Each load function reads its file line by line. A line is skipped if it
 // has the wrong number of fields, a number that is not really a number, a
-// blank name, or an ID we already loaded. Skipped lines are counted in
-// 'skipped' so main.cpp can warn the user.
+// blank name, or an ID we already loaded. Each function returns how many
+// lines it skipped, so main.cpp can warn the user.
 
-static void loadPatients(int& skipped)
+static int loadPatients()
 {
+    int skipped = 0;
     patientCount = 0;
     ifstream file(filePath(PATIENTS_FILE));
     string line;
@@ -284,10 +286,12 @@ static void loadPatients(int& skipped)
         patients[patientCount] = p;
         patientCount++;
     }
+    return skipped;
 }
 
-static void loadDoctors(int& skipped)
+static int loadDoctors()
 {
+    int skipped = 0;
     doctorCount = 0;
     ifstream file(filePath(DOCTORS_FILE));
     string line;
@@ -316,10 +320,12 @@ static void loadDoctors(int& skipped)
         doctors[doctorCount] = d;
         doctorCount++;
     }
+    return skipped;
 }
 
-static void loadAppointments(int& skipped)
+static int loadAppointments()
 {
+    int skipped = 0;
     appointmentCount = 0;
     ifstream file(filePath(APPOINTMENTS_FILE));
     string line;
@@ -350,12 +356,28 @@ static void loadAppointments(int& skipped)
         appointments[appointmentCount] = a;
         appointmentCount++;
     }
+    return skipped;
+}
+
+// The date this many days from today, as YYYY-MM-DD (0 = today, 1 = tomorrow)
+static string dateFromToday(int days)
+{
+    // time() counts in seconds, so we add a day's worth of seconds per day
+    time_t seconds = time(nullptr) + days * 24 * 60 * 60;
+    char text[11];   // 10 characters, plus the '\0' that ends the text
+    strftime(text, sizeof(text), "%Y-%m-%d", localtime(&seconds));
+    return text;
 }
 
 // Puts a few sample records in the arrays, so the program has something to
-// show the first time it is run. Everyone's password is 1234.
+// show the first time it is run. Everyone's password is 1234. The sample
+// appointments are for today and the next two days.
 static void addSampleData()
 {
+    string today = dateFromToday(0);
+    string tomorrow = dateFromToday(1);
+    string dayAfter = dateFromToday(2);
+
     Patient samplePatients[5] = {
         { 1, "Ali Raza", 34, "Hypertension", "1234" },
         { 2, "Ayesha Khan", 27, "Migraine", "1234" },
@@ -371,11 +393,11 @@ static void addSampleData()
         { 105, "Dr. Zainab Iqbal", "General Physician", "0312-4455667", "1234" }
     };
     Appointment sampleAppointments[5] = {
-        { 1001, 1, 101, "2026-12-14", "10:00", STATUS_BOOKED },
-        { 1002, 2, 102, "2026-12-14", "11:30", STATUS_BOOKED },
-        { 1003, 4, 103, "2026-12-15", "09:30", STATUS_BOOKED },
-        { 1004, 3, 105, "2026-12-15", "14:00", STATUS_BOOKED },
-        { 1005, 5, 104, "2026-12-16", "12:00", STATUS_BOOKED }
+        { 1001, 1, 101, today, "10:00", STATUS_BOOKED },
+        { 1002, 2, 102, today, "11:30", STATUS_BOOKED },
+        { 1003, 4, 103, tomorrow, "09:30", STATUS_BOOKED },
+        { 1004, 3, 105, tomorrow, "14:00", STATUS_BOOKED },
+        { 1005, 5, 104, dayAfter, "12:00", STATUS_BOOKED }
     };
 
     for (int i = 0; i < 5; i++) {
@@ -386,6 +408,20 @@ static void addSampleData()
     patientCount = 5;
     doctorCount = 5;
     appointmentCount = 5;
+}
+
+// Copies a data file line by line, for example patients.txt into
+// patients_backup.txt. The next save writes the file again without its
+// damaged lines, so this copy is the only place they can still be found.
+static void backUpFile(const string& fileName, const string& backupName)
+{
+    ifstream original(filePath(fileName));
+    ofstream copy(filePath(backupName));
+    string line;
+
+    while (getline(original, line)) {
+        copy << line << "\n";
+    }
 }
 
 int loadAllData()
@@ -400,11 +436,21 @@ int loadAllData()
         return 0;
     }
 
-    int skipped = 0;
-    loadPatients(skipped);
-    loadDoctors(skipped);
-    loadAppointments(skipped);
-    return skipped;
+    int badPatients = loadPatients();
+    int badDoctors = loadDoctors();
+    int badAppointments = loadAppointments();
+
+    // Only copy the files that really have damaged lines in them
+    if (badPatients > 0) {
+        backUpFile(PATIENTS_FILE, "patients_backup.txt");
+    }
+    if (badDoctors > 0) {
+        backUpFile(DOCTORS_FILE, "doctors_backup.txt");
+    }
+    if (badAppointments > 0) {
+        backUpFile(APPOINTMENTS_FILE, "appointments_backup.txt");
+    }
+    return badPatients + badDoctors + badAppointments;
 }
 
 

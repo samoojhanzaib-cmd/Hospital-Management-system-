@@ -7,9 +7,9 @@
 // change something return true if it worked, or false with a message in
 // 'error'.
 //
-// Several functions take 'today', the current date as YYYY-MM-DD. We pass
-// it in instead of reading the clock here, so the logic can be tested with
-// any date we like.
+// Some functions take 'today', the current date as YYYY-MM-DD, or 'now',
+// the current date and time as "YYYY-MM-DD HH:MM". We pass them in instead
+// of reading the clock here, so the logic can be tested with any date we like.
 
 #include "data.h"
 
@@ -26,11 +26,11 @@ const int SEARCH_APPOINTMENT_BY_DATE = 3;
 int findDoctorClash(int doctorId, const string& date, const string& time, int ignoreId);
 int findPatientClash(int patientId, const string& date, const string& time, int ignoreId);
 
-bool bookAppointment(Appointment appointment, const string& today, string& error);
+bool bookAppointment(Appointment appointment, const string& now, string& error);
 
 // Moves an appointment to another doctor, date or time. The patient stays the same.
 bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
-                           const string& newTime, const string& today, string& error);
+                           const string& newTime, const string& now, string& error);
 
 bool cancelAppointment(int id, string& error);
 

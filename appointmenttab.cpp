@@ -236,9 +236,9 @@ void AppointmentTab::onBook()
     a.time = selectedTime();
 
     // bookAppointment() checks everything: the patient and doctor exist,
-    // the date is not in the past, and nobody is double-booked
+    // the date and time are not in the past, and nobody is double-booked
     string error;
-    if (!bookAppointment(a, todayText(), error)) {
+    if (!bookAppointment(a, nowText(), error)) {
         QMessageBox::warning(this, "Cannot Book Appointment", toQ(error));
         return;
     }
@@ -274,7 +274,7 @@ void AppointmentTab::onReschedule()
     // rescheduleAppointment() runs the same double-booking checks as booking
     string error;
     int doctorId = doctorBox->currentData().toInt();
-    if (!rescheduleAppointment(id, doctorId, selectedDate(), selectedTime(), todayText(), error)) {
+    if (!rescheduleAppointment(id, doctorId, selectedDate(), selectedTime(), nowText(), error)) {
         QMessageBox::warning(this, "Cannot Reschedule", toQ(error));
         return;
     }

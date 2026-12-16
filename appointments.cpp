@@ -64,9 +64,9 @@ string doctorNameFor(int doctorId)
 }
 
 // The checks that booking and rescheduling have in common: the doctor
-// exists, the date and time are real, the date is not in the past, and
+// exists, the date and time are real, they are not in the past, and
 // neither the doctor nor the patient is busy at that time.
-static bool checkSlot(const Appointment& a, const string& today, string& error)
+static bool checkSlot(const Appointment& a, const string& now, string& error)
 {
     if (findDoctorIndex(a.doctorId) == -1) {
         error = "No doctor with ID " + to_string(a.doctorId) + " exists.";
@@ -82,8 +82,10 @@ static bool checkSlot(const Appointment& a, const string& today, string& error)
     }
     // Dates written as YYYY-MM-DD can be compared like normal strings:
     // "2026-12-01" < "2026-12-14" is true, just like the real dates.
-    if (!today.empty() && a.date < today) {
-        error = "You cannot book an appointment in the past (" + a.date + ").";
+    // With the time joined on the end, this also catches 09:00 today when
+    // it is already the afternoon.
+    if (a.date + " " + a.time < now) {
+        error = "You cannot book an appointment in the past (" + a.date + " at " + a.time + ").";
         return false;
     }
 
@@ -105,7 +107,7 @@ static bool checkSlot(const Appointment& a, const string& today, string& error)
     return true;
 }
 
-bool bookAppointment(Appointment appointment, const string& today, string& error)
+bool bookAppointment(Appointment appointment, const string& now, string& error)
 {
     appointment.date = trim(appointment.date);
     appointment.time = trim(appointment.time);
@@ -126,7 +128,7 @@ bool bookAppointment(Appointment appointment, const string& today, string& error
         error = "No patient with ID " + to_string(appointment.patientId) + " exists.";
         return false;
     }
-    if (!checkSlot(appointment, today, error)) {
+    if (!checkSlot(appointment, now, error)) {
         return false;
     }
 
@@ -143,7 +145,7 @@ bool bookAppointment(Appointment appointment, const string& today, string& error
 }
 
 bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
-                           const string& newTime, const string& today, string& error)
+                           const string& newTime, const string& now, string& error)
 {
     int index = findAppointmentIndex(id);
     if (index == -1) {
@@ -168,7 +170,7 @@ bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
         error = "Nothing changed: pick a different doctor, date or time.";
         return false;
     }
-    if (!checkSlot(changed, today, error)) {
+    if (!checkSlot(changed, now, error)) {
         return false;
     }
 

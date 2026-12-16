@@ -7,7 +7,7 @@
 // are in style/app.qss.
 
 #include <QComboBox>
-#include <QDate>
+#include <QDateTime>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -15,7 +15,6 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QStyle>
 #include <QTableWidget>
 
 #include "appointments.h"
@@ -31,6 +30,12 @@ inline QString toQ(const string& text)
 inline string todayText()
 {
     return QDate::currentDate().toString("yyyy-MM-dd").toStdString();
+}
+
+// The date and time right now, for example "2026-12-14 15:30"
+inline string nowText()
+{
+    return QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm").toStdString();
 }
 
 // A push button. 'variant' picks the style from app.qss:
@@ -57,15 +62,6 @@ inline QFrame* makeCard()
     QFrame* card = new QFrame;
     card->setProperty("role", "card");
     return card;
-}
-
-// Changes a label's colour (e.g. "success" = green) while the program runs.
-// Qt only reads the stylesheet again if we "unpolish" and "polish" it.
-inline void setTone(QWidget* widget, const char* tone)
-{
-    widget->setProperty("tone", tone);
-    widget->style()->unpolish(widget);
-    widget->style()->polish(widget);
 }
 
 // The bar at the top of every window: who is logged in, and Log Out.
@@ -132,18 +128,6 @@ inline int selectedRowId(QTableWidget* table)
         return 0;
     }
     return table->item(row, 0)->text().toInt();
-}
-
-// Highlights the row that has this ID in column 0
-inline void selectRowWithId(QTableWidget* table, int id)
-{
-    for (int row = 0; row < table->rowCount(); row++) {
-        if (table->item(row, 0)->text().toInt() == id) {
-            table->selectRow(row);
-            return;
-        }
-    }
-    table->clearSelection();
 }
 
 // Fills a drop-down with half-hour time slots from 09:00 to 16:30.

@@ -143,10 +143,11 @@ void DoctorTab::showRows(const int indexes[], int count)
     for (int row = 0; row < count; row++) {
         const Doctor &d = doctors[indexes[row]];
 
-        // Count this doctor's appointments from today onwards
+        // Count this doctor's appointments from today onwards that are not done yet
         int upcoming = 0;
         for (int i = 0; i < appointmentCount; i++) {
-            if (appointments[i].doctorId == d.id && appointments[i].date >= today) {
+            if (appointments[i].doctorId == d.id && appointments[i].date >= today &&
+                appointments[i].status == STATUS_BOOKED) {
                 upcoming++;
             }
         }

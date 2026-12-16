@@ -2,9 +2,7 @@
 // Where the program starts. It loads the data, then keeps showing the
 // login screen and opening the right window until the user closes it.
 
-#include <QApplication>
 #include <QFile>
-#include <QMessageBox>
 
 #include "accounts.h"
 #include "database.h"
@@ -12,41 +10,18 @@
 #include "logindialog.h"
 #include "mainwindow.h"
 #include "patientportal.h"
+#include "uihelpers.h"
 
-// Opens the window for whoever just logged in.
-// 'loggedOut' is set to true if they press Log Out, so main() knows to
-// show the login screen again (instead of quitting).
-// The window is created with new, so it is a pointer. WA_DeleteOnClose
-// makes Qt delete it for us when the window is closed.
-static QMainWindow* openWindowFor(int role, int id, bool& loggedOut)
+// Makes the right window for whoever just logged in
+static QMainWindow* makeWindowFor(int role, int id)
 {
     if (role == ROLE_ADMIN) {
-        MainWindow* window = new MainWindow;
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        QObject::connect(window, &MainWindow::logoutRequested, [&loggedOut, window]() {
-            loggedOut = true;
-            window->close();
-        });
-        return window;
+        return new MainWindow;
     }
-
     if (role == ROLE_DOCTOR) {
-        DoctorPortal* window = new DoctorPortal(id);
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        QObject::connect(window, &DoctorPortal::logoutRequested, [&loggedOut, window]() {
-            loggedOut = true;
-            window->close();
-        });
-        return window;
+        return new DoctorPortal(id);
     }
-
-    PatientPortal* window = new PatientPortal(id);
-    window->setAttribute(Qt::WA_DeleteOnClose);
-    QObject::connect(window, &PatientPortal::logoutRequested, [&loggedOut, window]() {
-        loggedOut = true;
-        window->close();
-    });
-    return window;
+    return new PatientPortal(id);
 }
 
 int main(int argc, char *argv[])
@@ -79,13 +54,13 @@ int main(int argc, char *argv[])
             break;   // the login screen was closed
         }
 
-        bool loggedOut = false;
-        QMainWindow* window = openWindowFor(login.role(), login.userId(), loggedOut);
+        QMainWindow* window = makeWindowFor(login.role(), login.userId());
         window->show();
-        app.exec();   // runs until that window closes
+        int result = app.exec();   // runs until they log out or close the window
+        delete window;
 
-        if (!loggedOut) {
-            break;    // the window was closed with the X, so quit
+        if (result != LOGGED_OUT) {
+            break;   // the window was closed with the X, so quit
         }
     }
     return 0;

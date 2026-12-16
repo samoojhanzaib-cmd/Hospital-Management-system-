@@ -3,9 +3,6 @@
 
 #include "logindialog.h"
 
-#include <QFormLayout>
-#include <QVBoxLayout>
-
 #include "accounts.h"
 #include "uihelpers.h"
 
@@ -29,11 +26,6 @@ LoginDialog::LoginDialog(QWidget *parent)
     userEdit = new QLineEdit;
     passwordEdit = new QLineEdit;
     passwordEdit->setEchoMode(QLineEdit::Password);   // shows dots instead of letters
-
-    // Object names let our test program find these boxes
-    roleBox->setObjectName("loginRoleBox");
-    userEdit->setObjectName("loginUserEdit");
-    passwordEdit->setObjectName("loginPasswordEdit");
 
     QFormLayout *form = new QFormLayout;
     form->addRow("Log in as:", roleBox);

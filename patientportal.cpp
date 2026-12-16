@@ -3,19 +3,7 @@
 
 #include "patientportal.h"
 
-#include <QDateEdit>
-#include <QFormLayout>
-#include <QVBoxLayout>
-
 #include "uihelpers.h"
-
-// Column numbers in the table
-const int COL_ID = 0;
-const int COL_DOCTOR = 1;
-const int COL_SPECIALIZATION = 2;
-const int COL_DATE = 3;
-const int COL_TIME = 4;
-const int COL_STATUS = 5;
 
 PatientPortal::PatientPortal(int patientId, QWidget *parent)
     : QMainWindow(parent)
@@ -38,16 +26,12 @@ PatientPortal::PatientPortal(int patientId, QWidget *parent)
 
     // main.cpp only opens this window after a correct login, so the patient exists
     const Patient &me = patients[findPatientIndex(patientId)];
-    QPushButton *logoutButton = makeButton("Log Out");
 
     QWidget *page = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(page);
-    layout->addWidget(makeHeader(toQ(me.name), logoutButton));
+    layout->addWidget(makeHeader(toQ(me.name)));
     layout->addLayout(columns, 1);
     setCentralWidget(page);
-
-    // Log Out just passes the click on to main.cpp, which shows the login again
-    connect(logoutButton, &QPushButton::clicked, this, &PatientPortal::logoutRequested);
 
     // Fill the table, and mark the taken times for the first doctor in the list
     refreshTable();
@@ -85,20 +69,13 @@ QWidget *PatientPortal::buildBookingCard()
     }
 
     // The calendar does not let the patient pick a day before today
-    dateEdit = new QDateEdit;
-    dateEdit->setDisplayFormat("yyyy-MM-dd");
-    dateEdit->setCalendarPopup(true);
+    dateEdit = makeDateBox();
     dateEdit->setMinimumDate(QDate::currentDate());
     dateEdit->setDate(QDate::currentDate().addDays(1));   // tomorrow
 
     // Half-hour slots from 09:00 to 16:30
     timeBox = new QComboBox;
     fillTimeSlots(timeBox);
-
-    // Object names let our test program find these boxes
-    doctorBox->setObjectName("portalDoctorBox");
-    dateEdit->setObjectName("portalDateEdit");
-    timeBox->setObjectName("portalTimeBox");
 
     QFormLayout *form = new QFormLayout;
     form->addRow("Doctor:", doctorBox);
@@ -124,7 +101,6 @@ QWidget *PatientPortal::buildBookingCard()
 QWidget *PatientPortal::buildAppointmentsCard()
 {
     table = new QTableWidget;
-    table->setObjectName("portalAppointmentTable");
     setUpTable(table, { "ID", "Doctor", "Specialization", "Date", "Time", "Status" });
 
     // The Cancel button sits on the right of the card's title
@@ -147,43 +123,33 @@ QWidget *PatientPortal::buildAppointmentsCard()
 // Shows only this patient's appointments, earliest first
 void PatientPortal::refreshTable()
 {
-    // First collect the positions of this patient's appointments
     int mine[MAX_APPOINTMENTS];
-    int count = 0;
-    for (int i = 0; i < appointmentCount; i++) {
-        if (appointments[i].patientId == patientId) {
-            mine[count] = i;
-            count++;
-        }
-    }
+    int count = searchAppointments(SEARCH_APPOINTMENT_BY_PATIENT_ID, to_string(patientId), mine);
     sortByDateTime(mine, count);
 
     string today = todayText();
     table->setRowCount(count);
-
     for (int row = 0; row < count; row++) {
         const Appointment &a = appointments[mine[row]];
-        setCell(table, row, COL_ID, QString::number(a.id));
-        setCell(table, row, COL_DOCTOR, toQ(doctorNameFor(a.doctorId)));
 
-        // The specialization comes from the doctor's own record
+        // The specialization comes from the doctor's own record. It stays
+        // empty if that record was damaged and could not be loaded.
         int d = findDoctorIndex(a.doctorId);
+        QString specialization;
         if (d != -1) {
-            setCell(table, row, COL_SPECIALIZATION, toQ(doctors[d].specialization));
+            specialization = toQ(doctors[d].specialization);
         }
 
-        setCell(table, row, COL_DATE, toQ(a.date));
-        setCell(table, row, COL_TIME, toQ(a.time));
-        setCell(table, row, COL_STATUS, toQ(appointmentStatusText(a, today)));
+        setRow(table, row, { QString::number(a.id), toQ(doctorNameFor(a.doctorId)), specialization,
+                             toQ(a.date), toQ(a.time), toQ(appointmentStatusText(a, today)) });
     }
 }
 
 void PatientPortal::updateBookedSlots()
 {
     int doctorId = doctorBox->currentData().toInt();
-    string date = dateEdit->date().toString("yyyy-MM-dd").toStdString();
     // 0 means "do not ignore any appointment" (we are not rescheduling)
-    markBookedSlots(timeBox, doctorId, date, 0);
+    markBookedSlots(timeBox, doctorId, chosenDate(dateEdit), 0);
 }
 
 void PatientPortal::onBook()
@@ -199,8 +165,8 @@ void PatientPortal::onBook()
     a.id = nextAppointmentId();
     a.patientId = patientId;
     a.doctorId = doctorBox->currentData().toInt();
-    a.date = dateEdit->date().toString("yyyy-MM-dd").toStdString();
-    a.time = timeBox->currentData().toString().toStdString();
+    a.date = chosenDate(dateEdit);
+    a.time = chosenTime(timeBox);
 
     // bookAppointment() checks that the time has not passed yet, and that
     // the doctor and the patient are both free then
@@ -236,16 +202,8 @@ void PatientPortal::onCancel()
         return;
     }
 
-    if (QMessageBox::question(this, "Cancel Appointment",
-                              QString("Cancel your appointment on %1 at %2?")
-                                  .arg(toQ(a.date)).arg(toQ(a.time))) != QMessageBox::Yes) {
-        return;
-    }
-
-    // Removes the appointment, so the doctor's time slot is free again
-    string error;
-    if (!cancelAppointment(id, error)) {
-        QMessageBox::warning(this, "Cannot Cancel", toQ(error));
+    QString question = QString("Cancel your appointment on %1 at %2?").arg(toQ(a.date)).arg(toQ(a.time));
+    if (!askAndCancel(this, id, question)) {
         return;
     }
     refreshTable();

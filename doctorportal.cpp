@@ -3,18 +3,7 @@
 
 #include "doctorportal.h"
 
-#include <QVBoxLayout>
-
 #include "uihelpers.h"
-
-// Column numbers in the table
-const int COL_ID = 0;
-const int COL_PATIENT = 1;
-const int COL_AGE = 2;
-const int COL_DISEASE = 3;
-const int COL_DATE = 4;
-const int COL_TIME = 5;
-const int COL_STATUS = 6;
 
 DoctorPortal::DoctorPortal(int doctorId, QWidget *parent)
     : QMainWindow(parent)
@@ -27,14 +16,11 @@ DoctorPortal::DoctorPortal(int doctorId, QWidget *parent)
     // main.cpp only opens this window after a correct login, so the doctor exists
     const Doctor &me = doctors[findDoctorIndex(doctorId)];
 
-    // The buttons. Log Out goes in the header at the top.
-    QPushButton *logoutButton = makeButton("Log Out");
     QPushButton *completeButton = makeButton("Mark Completed", "primary");
     QPushButton *cancelButton = makeButton("Cancel Appointment", "danger");
 
     // One row per appointment, with the patient's details next to it
     table = new QTableWidget;
-    table->setObjectName("portalScheduleTable");
     setUpTable(table, { "ID", "Patient", "Age", "Disease", "Date", "Time", "Status" });
 
     // The two buttons sit on the right, above the table
@@ -54,12 +40,10 @@ DoctorPortal::DoctorPortal(int doctorId, QWidget *parent)
     QString who = QString("%1 (%2)").arg(toQ(me.name)).arg(toQ(me.specialization));
     QWidget *page = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(page);
-    layout->addWidget(makeHeader(who, logoutButton));
+    layout->addWidget(makeHeader(who));
     layout->addWidget(card, 1);
     setCentralWidget(page);
 
-    // Log Out just passes the click on to main.cpp, which shows the login again
-    connect(logoutButton, &QPushButton::clicked, this, &DoctorPortal::logoutRequested);
     connect(completeButton, &QPushButton::clicked, this, &DoctorPortal::onComplete);
     connect(cancelButton, &QPushButton::clicked, this, &DoctorPortal::onCancel);
 
@@ -69,37 +53,26 @@ DoctorPortal::DoctorPortal(int doctorId, QWidget *parent)
 // Shows this doctor's appointments, earliest first
 void DoctorPortal::refreshTable()
 {
-    // First collect the positions of this doctor's appointments
     int mine[MAX_APPOINTMENTS];
-    int count = 0;
-    for (int i = 0; i < appointmentCount; i++) {
-        if (appointments[i].doctorId == doctorId) {
-            mine[count] = i;
-            count++;
-        }
-    }
-    // Earliest appointment at the top
+    int count = searchAppointments(SEARCH_APPOINTMENT_BY_DOCTOR_ID, to_string(doctorId), mine);
     sortByDateTime(mine, count);
 
     string today = todayText();
     table->setRowCount(count);
-
     for (int row = 0; row < count; row++) {
         const Appointment &a = appointments[mine[row]];
 
-        setCell(table, row, COL_ID, QString::number(a.id));
-        setCell(table, row, COL_PATIENT, toQ(patientNameFor(a.patientId)));
-
-        // The age and disease come from the patient's own record
+        // The age and disease come from the patient's own record. They stay
+        // empty if that record was damaged and could not be loaded.
         int p = findPatientIndex(a.patientId);
+        QString age, disease;
         if (p != -1) {
-            setCell(table, row, COL_AGE, QString::number(patients[p].age));
-            setCell(table, row, COL_DISEASE, toQ(patients[p].disease));
+            age = QString::number(patients[p].age);
+            disease = toQ(patients[p].disease);
         }
 
-        setCell(table, row, COL_DATE, toQ(a.date));
-        setCell(table, row, COL_TIME, toQ(a.time));
-        setCell(table, row, COL_STATUS, toQ(appointmentStatusText(a, today)));
+        setRow(table, row, { QString::number(a.id), toQ(patientNameFor(a.patientId)), age, disease,
+                             toQ(a.date), toQ(a.time), toQ(appointmentStatusText(a, today)) });
     }
 }
 
@@ -132,21 +105,7 @@ void DoctorPortal::onCancel()
         return;
     }
 
-    // No point asking "are you sure?" about something we cannot cancel anyway
-    if (appointments[findAppointmentIndex(id)].status == STATUS_COMPLETED) {
-        QMessageBox::warning(this, "Cannot Cancel", "This appointment is already completed.");
-        return;
-    }
-
-    if (QMessageBox::question(this, "Cancel Appointment",
-                              QString("Cancel appointment %1?").arg(id)) != QMessageBox::Yes) {
-        return;
-    }
-
-    // cancelAppointment() removes it from the array and saves the file
-    string error;
-    if (!cancelAppointment(id, error)) {
-        QMessageBox::warning(this, "Cannot Cancel", toQ(error));
+    if (!askAndCancel(this, id, QString("Cancel appointment %1?").arg(id))) {
         return;
     }
     refreshTable();

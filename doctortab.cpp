@@ -4,19 +4,8 @@
 
 #include "doctortab.h"
 
-#include <QFormLayout>
-#include <QGridLayout>
-#include <QVBoxLayout>
-
 #include "doctors.h"
 #include "uihelpers.h"
-
-// Column numbers in the table
-const int COL_ID = 0;
-const int COL_NAME = 1;
-const int COL_SPECIALIZATION = 2;
-const int COL_PHONE = 3;
-const int COL_UPCOMING = 4;
 
 DoctorTab::DoctorTab(QWidget *parent)
     : QWidget(parent)
@@ -45,13 +34,6 @@ QWidget *DoctorTab::buildForm()
                                   "ENT", "Gynecology", "Neurology", "Ophthalmology",
                                   "Orthopedics", "Pediatrics", "Psychiatry" });
 
-    // Object names let our test program find these boxes
-    idEdit->setObjectName("doctorIdEdit");
-    nameEdit->setObjectName("doctorNameEdit");
-    specializationBox->setObjectName("specializationBox");
-    phoneEdit->setObjectName("doctorPhoneEdit");
-    passwordEdit->setObjectName("doctorPasswordEdit");
-
     // Each row of the form: a label on the left, a box on the right
     QFormLayout *form = new QFormLayout;
     form->addRow("Doctor ID:", idEdit);
@@ -67,28 +49,14 @@ QWidget *DoctorTab::buildForm()
     QPushButton *deleteButton = makeButton("Delete", "danger");
     QPushButton *clearButton = makeButton("Clear");
 
-    // Two rows of two buttons
-    QGridLayout *buttons = new QGridLayout;
-    buttons->addWidget(addButton, 0, 0);
-    buttons->addWidget(updateButton, 0, 1);
-    buttons->addWidget(deleteButton, 1, 0);
-    buttons->addWidget(clearButton, 1, 1);
-
-    // Put the title, the form and the buttons together in one white card
-    QFrame *card = makeCard();
-    card->setFixedWidth(340);
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Doctor details", "sectionTitle"));
-    layout->addLayout(form);
-    layout->addLayout(buttons);
-    layout->addStretch(1);   // keeps the form at the top of the card
-
     // Tell Qt which function to run when each button is clicked
     connect(addButton, &QPushButton::clicked, this, &DoctorTab::onAdd);
     connect(updateButton, &QPushButton::clicked, this, &DoctorTab::onUpdate);
     connect(deleteButton, &QPushButton::clicked, this, &DoctorTab::onDelete);
     connect(clearButton, &QPushButton::clicked, this, &DoctorTab::onClear);
-    return card;
+
+    return makeFormCard("Doctor details", 340, form,
+                        addButton, updateButton, deleteButton, clearButton);
 }
 
 QWidget *DoctorTab::buildList()
@@ -98,66 +66,33 @@ QWidget *DoctorTab::buildList()
     searchByBox->addItem("Specialization", SEARCH_DOCTOR_BY_SPECIALIZATION);
     searchByBox->addItem("Name", SEARCH_DOCTOR_BY_NAME);
     searchByBox->addItem("Doctor ID", SEARCH_DOCTOR_BY_ID);
-    searchByBox->setObjectName("doctorSearchByBox");
 
     searchEdit = new QLineEdit;
-    searchEdit->setObjectName("doctorSearchEdit");
 
-    // The search row: [Search by] [text box] [Search] [Show All]
     QPushButton *searchButton = makeButton("Search");
     QPushButton *showAllButton = makeButton("Show All");
-
-    QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->addWidget(new QLabel("Search by:"));
-    searchRow->addWidget(searchByBox);
-    searchRow->addWidget(searchEdit, 1);
-    searchRow->addWidget(searchButton);
-    searchRow->addWidget(showAllButton);
 
     // The table of doctors. setUpTable() gives it its column titles and
     // makes the cells read-only (editing is done with the form instead).
     table = new QTableWidget;
-    table->setObjectName("doctorTable");
     setUpTable(table, { "ID", "Name", "Specialization", "Phone", "Upcoming" });
 
-    // The title, the search row and the table go in the second card
-    QFrame *card = makeCard();
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Doctors", "sectionTitle"));
-    layout->addLayout(searchRow);
-    layout->addWidget(table);
-
     connect(searchButton, &QPushButton::clicked, this, &DoctorTab::onSearch);
-    connect(searchEdit, &QLineEdit::returnPressed, this, &DoctorTab::onSearch);   // Enter key
     connect(showAllButton, &QPushButton::clicked, this, &DoctorTab::onShowAll);
     connect(table, &QTableWidget::cellClicked, this, &DoctorTab::onRowClicked);
-    return card;
+
+    return makeListCard("Doctors", searchByBox, searchEdit, searchButton, showAllButton, table);
 }
 
 // Fills the table with the doctors at these positions in the array
 void DoctorTab::showRows(const int indexes[], int count)
 {
-    string today = todayText();
     table->setRowCount(count);
-
     for (int row = 0; row < count; row++) {
         const Doctor &d = doctors[indexes[row]];
-
-        // Count this doctor's appointments from today onwards that are not done yet
-        int upcoming = 0;
-        for (int i = 0; i < appointmentCount; i++) {
-            if (appointments[i].doctorId == d.id && appointments[i].date >= today &&
-                appointments[i].status == STATUS_BOOKED) {
-                upcoming++;
-            }
-        }
-
-        // One cell per column. Numbers have to be turned into text first.
-        setCell(table, row, COL_ID, QString::number(d.id));
-        setCell(table, row, COL_NAME, toQ(d.name));
-        setCell(table, row, COL_SPECIALIZATION, toQ(d.specialization));
-        setCell(table, row, COL_PHONE, toQ(d.phone));
-        setCell(table, row, COL_UPCOMING, QString::number(upcoming));
+        // One text per column. Numbers have to be turned into text first.
+        setRow(table, row, { QString::number(d.id), toQ(d.name), toQ(d.specialization), toQ(d.phone),
+                             QString::number(countUpcoming(SEARCH_APPOINTMENT_BY_DOCTOR_ID, d.id)) });
     }
 }
 
@@ -309,7 +244,7 @@ void DoctorTab::onShowAll()
 // Clicking a row copies that doctor into the form so it can be edited
 void DoctorTab::onRowClicked(int row)
 {
-    int index = findDoctorIndex(table->item(row, COL_ID)->text().toInt());
+    int index = findDoctorIndex(table->item(row, 0)->text().toInt());
     if (index == -1) {
         return;
     }

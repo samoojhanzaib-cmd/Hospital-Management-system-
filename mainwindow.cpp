@@ -4,7 +4,6 @@
 #include "mainwindow.h"
 
 #include <QTabWidget>
-#include <QVBoxLayout>
 
 #include "appointmenttab.h"
 #include "doctortab.h"
@@ -28,14 +27,11 @@ MainWindow::MainWindow(QWidget *parent)
     tabs->addTab(appointmentTab, "Appointments");
 
     // The header bar goes above the tabs
-    QPushButton *logoutButton = makeButton("Log Out");
     QWidget *page = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(page);
-    layout->addWidget(makeHeader("Admin", logoutButton));
+    layout->addWidget(makeHeader("Admin"));
     layout->addWidget(tabs, 1);
     setCentralWidget(page);
-
-    connect(logoutButton, &QPushButton::clicked, this, &MainWindow::logoutRequested);
 
     // The tabs show each other's data, so when one changes something the
     // others have to redraw:

@@ -46,8 +46,6 @@ private:
     void fillPatientAndDoctorBoxes();
     void refreshTable();
     void showRows(const int indexes[], int count);
-    string selectedDate();
-    string selectedTime();
 
     // The form
     QLineEdit *appointmentIdEdit;   // read-only, shows which appointment is selected

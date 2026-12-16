@@ -6,9 +6,13 @@
 // the same few lines in every file. The colours and borders themselves
 // are in style/app.qss.
 
+#include <QApplication>
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDateTime>
+#include <QFormLayout>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -16,6 +20,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
+#include <QVBoxLayout>
 
 #include "appointments.h"
 #include "database.h"
@@ -64,9 +69,62 @@ inline QFrame* makeCard()
     return card;
 }
 
-// The bar at the top of every window: who is logged in, and Log Out.
-inline QWidget* makeHeader(const QString& loggedInAs, QPushButton* logoutButton)
+// The card on the left of each admin tab: a title, the form, and four
+// buttons in two rows of two.
+inline QFrame* makeFormCard(const QString& title, int width, QFormLayout* form,
+                            QPushButton* button1, QPushButton* button2,
+                            QPushButton* button3, QPushButton* button4)
 {
+    QGridLayout* buttons = new QGridLayout;
+    buttons->addWidget(button1, 0, 0);
+    buttons->addWidget(button2, 0, 1);
+    buttons->addWidget(button3, 1, 0);
+    buttons->addWidget(button4, 1, 1);
+
+    QFrame* card = makeCard();
+    card->setFixedWidth(width);
+    QVBoxLayout* layout = new QVBoxLayout(card);
+    layout->addWidget(makeLabel(title, "sectionTitle"));
+    layout->addLayout(form);
+    layout->addLayout(buttons);
+    layout->addStretch(1);   // keeps the form at the top of the card
+    return card;
+}
+
+// The card on the right of each admin tab: a title, the search row and the
+// table. The search row is [Search by] [text box] [Search] [Show All].
+inline QFrame* makeListCard(const QString& title, QComboBox* searchByBox, QLineEdit* searchEdit,
+                            QPushButton* searchButton, QPushButton* showAllButton,
+                            QTableWidget* table)
+{
+    QHBoxLayout* searchRow = new QHBoxLayout;
+    searchRow->addWidget(new QLabel("Search by:"));
+    searchRow->addWidget(searchByBox);
+    searchRow->addWidget(searchEdit, 1);
+    searchRow->addWidget(searchButton);
+    searchRow->addWidget(showAllButton);
+
+    // Pressing Enter in the search box works the same as clicking Search
+    QObject::connect(searchEdit, &QLineEdit::returnPressed, searchButton, &QPushButton::click);
+
+    QFrame* card = makeCard();
+    QVBoxLayout* layout = new QVBoxLayout(card);
+    layout->addWidget(makeLabel(title, "sectionTitle"));
+    layout->addLayout(searchRow);
+    layout->addWidget(table);
+    return card;
+}
+
+// Log Out ends app.exec() in main.cpp with this number, so main() knows to
+// show the login screen again. Closing the window with the X gives 0.
+const int LOGGED_OUT = 1;
+
+// The bar at the top of every window: who is logged in, and Log Out.
+inline QWidget* makeHeader(const QString& loggedInAs)
+{
+    QPushButton* logoutButton = makeButton("Log Out");
+    QObject::connect(logoutButton, &QPushButton::clicked, []() { QApplication::exit(LOGGED_OUT); });
+
     QWidget* header = new QWidget;
     QHBoxLayout* layout = new QHBoxLayout(header);
     layout->setContentsMargins(16, 10, 16, 0);
@@ -112,11 +170,17 @@ inline void setUpTable(QTableWidget* table, const QStringList& headers)
 }
 
 // Puts some text into one cell of a table
-inline QTableWidgetItem* setCell(QTableWidget* table, int row, int column, const QString& text)
+inline void setCell(QTableWidget* table, int row, int column, const QString& text)
 {
-    QTableWidgetItem* item = new QTableWidgetItem(text);
-    table->setItem(row, column, item);
-    return item;
+    table->setItem(row, column, new QTableWidgetItem(text));
+}
+
+// Fills a whole row, one text for each column from left to right
+inline void setRow(QTableWidget* table, int row, const QStringList& texts)
+{
+    for (int column = 0; column < texts.size(); column++) {
+        setCell(table, row, column, texts[column]);
+    }
 }
 
 // Every table has the ID in column 0. This returns the ID of the row the
@@ -128,6 +192,65 @@ inline int selectedRowId(QTableWidget* table)
         return 0;
     }
     return table->item(row, 0)->text().toInt();
+}
+
+// How many appointments this person still has from today onwards that are
+// not done yet. searchBy says if the ID is a patient's or a doctor's.
+inline int countUpcoming(int searchBy, int id)
+{
+    int found[MAX_APPOINTMENTS];
+    int count = searchAppointments(searchBy, to_string(id), found);
+
+    int upcoming = 0;
+    for (int i = 0; i < count; i++) {
+        const Appointment& a = appointments[found[i]];
+        // Dates are YYYY-MM-DD, so ">=" on the text works like on real dates
+        if (a.date >= todayText() && a.status == STATUS_BOOKED) {
+            upcoming++;
+        }
+    }
+    return upcoming;
+}
+
+// Asks "are you sure?" and cancels the appointment. Returns true if it was
+// cancelled, so the screen knows that its table has to be redrawn.
+inline bool askAndCancel(QWidget* parent, int id, const QString& question)
+{
+    // No point asking about something we cannot cancel anyway
+    if (appointments[findAppointmentIndex(id)].status == STATUS_COMPLETED) {
+        QMessageBox::warning(parent, "Cannot Cancel", "This appointment is already completed.");
+        return false;
+    }
+    if (QMessageBox::question(parent, "Cancel Appointment", question) != QMessageBox::Yes) {
+        return false;
+    }
+
+    string error;
+    if (!cancelAppointment(id, error)) {
+        QMessageBox::warning(parent, "Cannot Cancel", toQ(error));
+        return false;
+    }
+    return true;
+}
+
+// A date box with a small calendar, and the date in it as "YYYY-MM-DD"
+inline QDateEdit* makeDateBox()
+{
+    QDateEdit* dateBox = new QDateEdit;
+    dateBox->setDisplayFormat("yyyy-MM-dd");
+    dateBox->setCalendarPopup(true);
+    return dateBox;
+}
+
+inline string chosenDate(QDateEdit* dateBox)
+{
+    return dateBox->date().toString("yyyy-MM-dd").toStdString();
+}
+
+// The time picked in a time box, without the "(booked)" text
+inline string chosenTime(QComboBox* timeBox)
+{
+    return timeBox->currentData().toString().toStdString();
 }
 
 // Fills a drop-down with half-hour time slots from 09:00 to 16:30.
@@ -149,11 +272,7 @@ inline void markBookedSlots(QComboBox* timeBox, int doctorId, const string& date
     for (int i = 0; i < timeBox->count(); i++) {
         QString slot = timeBox->itemData(i).toString();
         bool taken = findDoctorClash(doctorId, date, slot.toStdString(), ignoreId) != -1;
-        if (taken) {
-            timeBox->setItemText(i, slot + " (booked)");
-        } else {
-            timeBox->setItemText(i, slot);
-        }
+        timeBox->setItemText(i, taken ? slot + " (booked)" : slot);
     }
 }
 

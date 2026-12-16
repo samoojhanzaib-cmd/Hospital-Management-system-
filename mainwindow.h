@@ -18,11 +18,6 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
-signals:
-    // Sent when the admin presses Log Out. main.cpp listens for it and
-    // shows the login screen again.
-    void logoutRequested();
-
 private:
     PatientForm *patientForm;
     DoctorTab *doctorTab;

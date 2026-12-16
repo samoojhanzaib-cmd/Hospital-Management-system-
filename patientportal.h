@@ -19,9 +19,6 @@ class PatientPortal : public QMainWindow
 public:
     explicit PatientPortal(int patientId, QWidget *parent = nullptr);
 
-signals:
-    void logoutRequested();
-
 private slots:
     void onBook();
     void onCancel();

@@ -5,20 +5,7 @@
 
 #include "appointmenttab.h"
 
-#include <QDateEdit>
-#include <QFormLayout>
-#include <QGridLayout>
-#include <QVBoxLayout>
-
 #include "uihelpers.h"
-
-// Column numbers in the table
-const int COL_ID = 0;
-const int COL_PATIENT = 1;
-const int COL_DOCTOR = 2;
-const int COL_DATE = 3;
-const int COL_TIME = 4;
-const int COL_STATUS = 5;
 
 AppointmentTab::AppointmentTab(QWidget *parent)
     : QWidget(parent)
@@ -45,20 +32,11 @@ QWidget *AppointmentTab::buildForm()
     patientBox = new QComboBox;
     doctorBox = new QComboBox;
 
-    dateEdit = new QDateEdit;
-    dateEdit->setDisplayFormat("yyyy-MM-dd");
-    dateEdit->setCalendarPopup(true);   // shows a small calendar to pick from
+    dateEdit = makeDateBox();
 
     // Half-hour slots from 09:00 to 16:30 (see fillTimeSlots() in uihelpers.h)
     timeBox = new QComboBox;
     fillTimeSlots(timeBox);
-
-    // Object names let our test program find these boxes
-    appointmentIdEdit->setObjectName("appointmentIdEdit");
-    patientBox->setObjectName("appointmentPatientBox");
-    doctorBox->setObjectName("appointmentDoctorBox");
-    dateEdit->setObjectName("appointmentDateEdit");
-    timeBox->setObjectName("appointmentTimeBox");
 
     QFormLayout *form = new QFormLayout;
     form->addRow("Appointment ID:", appointmentIdEdit);
@@ -67,25 +45,10 @@ QWidget *AppointmentTab::buildForm()
     form->addRow("Date:", dateEdit);
     form->addRow("Time:", timeBox);
 
-    // The four buttons, in two rows of two
     QPushButton *bookButton = makeButton("Book", "primary");
     QPushButton *rescheduleButton = makeButton("Reschedule");
     QPushButton *cancelButton = makeButton("Cancel Appointment", "danger");
     QPushButton *clearButton = makeButton("Clear");
-
-    QGridLayout *buttons = new QGridLayout;
-    buttons->addWidget(bookButton, 0, 0);
-    buttons->addWidget(rescheduleButton, 0, 1);
-    buttons->addWidget(cancelButton, 1, 0);
-    buttons->addWidget(clearButton, 1, 1);
-
-    QFrame *card = makeCard();
-    card->setFixedWidth(420);   // wide enough for "102 - Dr. Imran Qureshi (Neurology)"
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Appointment details", "sectionTitle"));
-    layout->addLayout(form);
-    layout->addLayout(buttons);
-    layout->addStretch(1);
 
     // Tell Qt which function to run when each button is clicked
     connect(bookButton, &QPushButton::clicked, this, &AppointmentTab::onBook);
@@ -96,7 +59,10 @@ QWidget *AppointmentTab::buildForm()
     // Whenever the doctor or the date changes, mark which times are taken
     connect(doctorBox, &QComboBox::currentIndexChanged, this, &AppointmentTab::updateBookedSlots);
     connect(dateEdit, &QDateEdit::dateChanged, this, &AppointmentTab::updateBookedSlots);
-    return card;
+
+    // 420 is wide enough for "102 - Dr. Imran Qureshi (Neurology)"
+    return makeFormCard("Appointment details", 420, form,
+                        bookButton, rescheduleButton, cancelButton, clearButton);
 }
 
 QWidget *AppointmentTab::buildList()
@@ -107,39 +73,21 @@ QWidget *AppointmentTab::buildList()
     searchByBox->addItem("Patient ID", SEARCH_APPOINTMENT_BY_PATIENT_ID);
     searchByBox->addItem("Doctor ID", SEARCH_APPOINTMENT_BY_DOCTOR_ID);
     searchByBox->addItem("Date (YYYY-MM-DD)", SEARCH_APPOINTMENT_BY_DATE);
-    searchByBox->setObjectName("appointmentSearchByBox");
 
     searchEdit = new QLineEdit;
-    searchEdit->setObjectName("appointmentSearchEdit");
 
-    // The search row: [Search by] [text box] [Search] [Show All]
     QPushButton *searchButton = makeButton("Search");
     QPushButton *showAllButton = makeButton("Show All");
 
-    QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->addWidget(new QLabel("Search by:"));
-    searchRow->addWidget(searchByBox);
-    searchRow->addWidget(searchEdit, 1);
-    searchRow->addWidget(searchButton);
-    searchRow->addWidget(showAllButton);
-
     // The table of appointments, read-only like all our tables
     table = new QTableWidget;
-    table->setObjectName("appointmentTable");
     setUpTable(table, { "ID", "Patient", "Doctor", "Date", "Time", "Status" });
 
-    QFrame *card = makeCard();
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Appointments", "sectionTitle"));
-    layout->addLayout(searchRow);
-    layout->addWidget(table);
-
-    // Pressing Enter in the search box works the same as clicking Search
     connect(searchButton, &QPushButton::clicked, this, &AppointmentTab::onSearch);
-    connect(searchEdit, &QLineEdit::returnPressed, this, &AppointmentTab::onSearch);
     connect(showAllButton, &QPushButton::clicked, this, &AppointmentTab::onShowAll);
     connect(table, &QTableWidget::cellClicked, this, &AppointmentTab::onRowClicked);
-    return card;
+
+    return makeListCard("Appointments", searchByBox, searchEdit, searchButton, showAllButton, table);
 }
 
 // Fills the patient and doctor drop-downs. The ID is stored with each
@@ -161,17 +109,6 @@ void AppointmentTab::fillPatientAndDoctorBoxes()
     }
 }
 
-string AppointmentTab::selectedDate()
-{
-    return dateEdit->date().toString("yyyy-MM-dd").toStdString();
-}
-
-string AppointmentTab::selectedTime()
-{
-    // itemData holds the plain time, even if the text says "(booked)"
-    return timeBox->currentData().toString().toStdString();
-}
-
 // Fills the table with the appointments at these positions in the array,
 // earliest first
 void AppointmentTab::showRows(const int indexes[], int count)
@@ -186,16 +123,12 @@ void AppointmentTab::showRows(const int indexes[], int count)
     // Today's date decides if the Status column says Today, Upcoming or Past
     string today = todayText();
     table->setRowCount(count);
-
     for (int row = 0; row < count; row++) {
         const Appointment &a = appointments[order[row]];
         // The table shows names instead of IDs, which is easier to read
-        setCell(table, row, COL_ID, QString::number(a.id));
-        setCell(table, row, COL_PATIENT, toQ(patientNameFor(a.patientId)));
-        setCell(table, row, COL_DOCTOR, toQ(doctorNameFor(a.doctorId)));
-        setCell(table, row, COL_DATE, toQ(a.date));
-        setCell(table, row, COL_TIME, toQ(a.time));
-        setCell(table, row, COL_STATUS, toQ(appointmentStatusText(a, today)));
+        setRow(table, row, { QString::number(a.id), toQ(patientNameFor(a.patientId)),
+                             toQ(doctorNameFor(a.doctorId)), toQ(a.date), toQ(a.time),
+                             toQ(appointmentStatusText(a, today)) });
     }
 }
 
@@ -222,7 +155,7 @@ void AppointmentTab::updateBookedSlots()
     // show as booked, so we tell markBookedSlots() to ignore it
     int ignoreId = appointmentIdEdit->text().toInt();
     int doctorId = doctorBox->currentData().toInt();
-    markBookedSlots(timeBox, doctorId, selectedDate(), ignoreId);
+    markBookedSlots(timeBox, doctorId, chosenDate(dateEdit), ignoreId);
 }
 
 void AppointmentTab::onBook()
@@ -232,8 +165,8 @@ void AppointmentTab::onBook()
     a.id = nextAppointmentId();
     a.patientId = patientBox->currentData().toInt();
     a.doctorId = doctorBox->currentData().toInt();
-    a.date = selectedDate();
-    a.time = selectedTime();
+    a.date = chosenDate(dateEdit);
+    a.time = chosenTime(timeBox);
 
     // bookAppointment() checks everything: the patient and doctor exist,
     // the date and time are not in the past, and nobody is double-booked
@@ -274,7 +207,7 @@ void AppointmentTab::onReschedule()
     // rescheduleAppointment() runs the same double-booking checks as booking
     string error;
     int doctorId = doctorBox->currentData().toInt();
-    if (!rescheduleAppointment(id, doctorId, selectedDate(), selectedTime(), nowText(), error)) {
+    if (!rescheduleAppointment(id, doctorId, chosenDate(dateEdit), chosenTime(timeBox), nowText(), error)) {
         QMessageBox::warning(this, "Cannot Reschedule", toQ(error));
         return;
     }
@@ -289,27 +222,12 @@ void AppointmentTab::onReschedule()
 void AppointmentTab::onCancel()
 {
     int id = appointmentIdEdit->text().toInt();
-    int index = findAppointmentIndex(id);
-    if (index == -1) {
+    if (findAppointmentIndex(id) == -1) {
         QMessageBox::warning(this, "Cannot Cancel",
                              "Click the appointment you want to cancel in the table first.");
         return;
     }
-    if (appointments[index].status == STATUS_COMPLETED) {
-        QMessageBox::warning(this, "Cannot Cancel", "This appointment is already completed.");
-        return;
-    }
-
-    // Ask before deleting anything
-    QString question = QString("Cancel appointment %1?").arg(id);
-    if (QMessageBox::question(this, "Cancel Appointment", question) != QMessageBox::Yes) {
-        return;
-    }
-
-    // Removes the appointment, so its time slot is free again
-    string error;
-    if (!cancelAppointment(id, error)) {
-        QMessageBox::warning(this, "Cannot Cancel", toQ(error));
+    if (!askAndCancel(this, id, QString("Cancel appointment %1?").arg(id))) {
         return;
     }
 
@@ -361,7 +279,7 @@ void AppointmentTab::onShowAll()
 // Clicking a row copies that appointment into the form
 void AppointmentTab::onRowClicked(int row)
 {
-    int index = findAppointmentIndex(table->item(row, COL_ID)->text().toInt());
+    int index = findAppointmentIndex(table->item(row, 0)->text().toInt());
     if (index == -1) {
         return;
     }

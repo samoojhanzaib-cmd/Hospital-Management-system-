@@ -137,11 +137,13 @@ void PatientForm::showRows(const int indexes[], int count)
     for (int row = 0; row < count; row++) {
         const Patient &p = patients[indexes[row]];
 
-        // Count this patient's appointments from today onwards. Dates are
-        // YYYY-MM-DD, so ">=" on the strings works like on real dates.
+        // Count this patient's appointments from today onwards that are not
+        // done yet. Dates are YYYY-MM-DD, so ">=" on the strings works like
+        // on real dates.
         int upcoming = 0;
         for (int i = 0; i < appointmentCount; i++) {
-            if (appointments[i].patientId == p.id && appointments[i].date >= today) {
+            if (appointments[i].patientId == p.id && appointments[i].date >= today &&
+                appointments[i].status == STATUS_BOOKED) {
                 upcoming++;
             }
         }

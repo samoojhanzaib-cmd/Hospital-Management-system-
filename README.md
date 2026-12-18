@@ -51,7 +51,7 @@ appointments are for today and the next two days.
 ## Tests
 
 `tests/logic_test.cpp` is a small console program that checks the logic
-files (130 checks). Open `tests/logic_test.pro` in Qt Creator and press
+files (142 checks). Open `tests/logic_test.pro` in Qt Creator and press
 **Run**. It prints the message for each wrong input it tries, and the number
 of checks that passed and failed. It uses its own `test_data` folder, so the
 real records are not touched.
@@ -60,8 +60,8 @@ real records are not touched.
 
 | File | What it holds |
 |---|---|
-| `data.h` | The shared `Patient`, `Doctor` and `Appointment` structs and the array sizes |
-| `database.h/.cpp` | The record arrays and counters, loading and saving the `.txt` files, `find...Index()` lookups, and text/number/date checks |
+| `data.h` | The shared `Patient`, `Doctor` and `Appointment` structs and the list limits |
+| `database.h/.cpp` | The record arrays (made with `new[]`, they grow when full), loading and saving the `.txt` files, `find...Index()` and pointer `find...()` lookups, and text/number/date checks |
 | `patients.h/.cpp` | Patient logic: `addPatient()`, `updatePatient()`, `deletePatient()`, `searchPatients()` |
 | `accounts.h/.cpp` | Logging in: `checkLogin()` and the password rules (`isValidPassword()`) |
 | `doctors.h/.cpp` | Doctor logic: `addDoctor()`, `updateDoctor()`, `deleteDoctor()`, `searchDoctors()` |
@@ -81,8 +81,8 @@ real records are not touched.
 | `hospital0.cpp` | The original console version of the patient module (not part of the Qt build) |
 
 The logic files (`database`, `accounts`, `patients`, `doctors`, `appointments`) are plain C++ with
-no Qt code: structs, arrays with counters, functions, strings, loops and
-`fstream`. The `...tab` files only read the screen, call those functions
+no Qt code: structs, dynamic arrays (`new[]`/`delete[]`) with counters,
+pointers, functions, references, `switch`, strings, loops and `fstream`. The `...tab` files only read the screen, call those functions
 and show the result.
 
 ### Data file format

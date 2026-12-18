@@ -3,14 +3,15 @@
 
 // data.h
 // The three record types the whole program works with: Patient, Doctor and
-// Appointment. Every other file includes this one, so if we ever add a
-// field to a record, this is the only place we have to change it.
+// Appointment. Every other file includes this one, so the fields of each
+// record are written down in one place. (A new field would also need adding
+// to the load and save functions in database.cpp.)
 
 #include <string>
 using namespace std;
 
-// How many records each array can hold. The arrays have a fixed size
-// because we are using plain arrays instead of vectors.
+// The most records each list can hold. The arrays start small and grow
+// when they fill up (see database.cpp), but they never go past these.
 const int MAX_PATIENTS = 100;
 const int MAX_DOCTORS = 100;
 const int MAX_APPOINTMENTS = 200;

@@ -10,15 +10,19 @@
 #include <sstream>   // stringstream, used to split a line at each '|'
 
 // The actual arrays. Everything else in the program uses these through
-// the "extern" lines in database.h.
-Patient patients[MAX_PATIENTS];
+// the "extern" lines in database.h. They start as nullptr (no array yet).
+// The first makeRoomFor...() call creates them with new[].
+Patient* patients = nullptr;
 int patientCount = 0;
+int patientCapacity = 0;
 
-Doctor doctors[MAX_DOCTORS];
+Doctor* doctors = nullptr;
 int doctorCount = 0;
+int doctorCapacity = 0;
 
-Appointment appointments[MAX_APPOINTMENTS];
+Appointment* appointments = nullptr;
 int appointmentCount = 0;
+int appointmentCapacity = 0;
 
 // Where the files are kept. "." means the current folder until main.cpp
 // changes it.
@@ -178,6 +182,108 @@ bool isValidPhone(const string& phone)
 
 
 // ---------------------------------------------------------------------
+// Dynamic memory: growing the arrays
+// ---------------------------------------------------------------------
+
+// The new size for a full array: START_CAPACITY the first time, then
+// double, but never more than the limit.
+static int biggerCapacity(int capacity, int limit)
+{
+    int bigger = capacity * 2;
+    if (capacity == 0) {
+        bigger = START_CAPACITY;
+    }
+    if (bigger > limit) {
+        bigger = limit;
+    }
+    return bigger;
+}
+
+bool makeRoomForPatient()
+{
+    if (patientCount < patientCapacity) {
+        return true;    // there is still a free place
+    }
+    if (patientCapacity >= MAX_PATIENTS) {
+        return false;   // the list is as big as we allow
+    }
+
+    // Ask for a bigger block of memory. new[] gives back its address.
+    int newCapacity = biggerCapacity(patientCapacity, MAX_PATIENTS);
+    Patient* bigger = new Patient[newCapacity];
+
+    // Copy the records we already have into the new array
+    for (int i = 0; i < patientCount; i++) {
+        bigger[i] = patients[i];
+    }
+
+    // Give the old array's memory back, or it would be lost (a memory
+    // leak). delete[] on nullptr does nothing, so the first time is safe.
+    delete[] patients;
+
+    // From now on 'patients' points at the new array
+    patients = bigger;
+    patientCapacity = newCapacity;
+    return true;
+}
+
+// The same steps as makeRoomForPatient(), for the doctors array
+bool makeRoomForDoctor()
+{
+    if (doctorCount < doctorCapacity) {
+        return true;
+    }
+    if (doctorCapacity >= MAX_DOCTORS) {
+        return false;
+    }
+    int newCapacity = biggerCapacity(doctorCapacity, MAX_DOCTORS);
+    Doctor* bigger = new Doctor[newCapacity];
+    for (int i = 0; i < doctorCount; i++) {
+        bigger[i] = doctors[i];
+    }
+    delete[] doctors;
+    doctors = bigger;
+    doctorCapacity = newCapacity;
+    return true;
+}
+
+// The same steps again, for the appointments array
+bool makeRoomForAppointment()
+{
+    if (appointmentCount < appointmentCapacity) {
+        return true;
+    }
+    if (appointmentCapacity >= MAX_APPOINTMENTS) {
+        return false;
+    }
+    int newCapacity = biggerCapacity(appointmentCapacity, MAX_APPOINTMENTS);
+    Appointment* bigger = new Appointment[newCapacity];
+    for (int i = 0; i < appointmentCount; i++) {
+        bigger[i] = appointments[i];
+    }
+    delete[] appointments;
+    appointments = bigger;
+    appointmentCapacity = newCapacity;
+    return true;
+}
+
+void freeAllData()
+{
+    delete[] patients;
+    delete[] doctors;
+    delete[] appointments;
+
+    // Set the pointers to nullptr so nothing can use the freed memory
+    patients = nullptr;
+    doctors = nullptr;
+    appointments = nullptr;
+
+    patientCount = doctorCount = appointmentCount = 0;
+    patientCapacity = doctorCapacity = appointmentCapacity = 0;
+}
+
+
+// ---------------------------------------------------------------------
 // Finding records by ID (simple linear search)
 // ---------------------------------------------------------------------
 
@@ -209,6 +315,35 @@ int findAppointmentIndex(int id)
         }
     }
     return -1;
+}
+
+// The pointer versions. &patients[index] is the address of that record in
+// the array (the same as patients + index). nullptr means "points at nothing".
+Patient* findPatient(int id)
+{
+    int index = findPatientIndex(id);
+    if (index == -1) {
+        return nullptr;
+    }
+    return &patients[index];
+}
+
+Doctor* findDoctor(int id)
+{
+    int index = findDoctorIndex(id);
+    if (index == -1) {
+        return nullptr;
+    }
+    return &doctors[index];
+}
+
+Appointment* findAppointment(int id)
+{
+    int index = findAppointmentIndex(id);
+    if (index == -1) {
+        return nullptr;
+    }
+    return &appointments[index];
 }
 
 
@@ -274,7 +409,7 @@ static int loadPatients()
                   !f[1].empty() &&                  // every patient needs a name
                   parseInteger(f[2], p.age) &&
                   findPatientIndex(p.id) == -1 &&   // no two patients with the same ID
-                  patientCount < MAX_PATIENTS;
+                  makeRoomForPatient();             // false only if the list is full
         if (!ok) {
             skipped++;
             continue;
@@ -307,7 +442,7 @@ static int loadDoctors()
                   parseInteger(f[0], d.id) &&
                   !f[1].empty() &&
                   findDoctorIndex(d.id) == -1 &&
-                  doctorCount < MAX_DOCTORS;
+                  makeRoomForDoctor();
         if (!ok) {
             skipped++;
             continue;
@@ -344,7 +479,7 @@ static int loadAppointments()
                   isValidDate(f[3]) && isValidTime(f[4]) &&
                   (f[5] == STATUS_BOOKED || f[5] == STATUS_COMPLETED) &&
                   findAppointmentIndex(a.id) == -1 &&
-                  appointmentCount < MAX_APPOINTMENTS;
+                  makeRoomForAppointment();
         if (!ok) {
             skipped++;
             continue;
@@ -400,14 +535,20 @@ static void addSampleData()
         { 1005, 5, 104, dayAfter, "12:00", STATUS_BOOKED }
     };
 
+    patientCount = doctorCount = appointmentCount = 0;
     for (int i = 0; i < 5; i++) {
-        patients[i] = samplePatients[i];
-        doctors[i] = sampleDoctors[i];
-        appointments[i] = sampleAppointments[i];
+        makeRoomForPatient();
+        patients[patientCount] = samplePatients[i];
+        patientCount++;
+
+        makeRoomForDoctor();
+        doctors[doctorCount] = sampleDoctors[i];
+        doctorCount++;
+
+        makeRoomForAppointment();
+        appointments[appointmentCount] = sampleAppointments[i];
+        appointmentCount++;
     }
-    patientCount = 5;
-    doctorCount = 5;
-    appointmentCount = 5;
 }
 
 // Copies a data file line by line, for example patients.txt into

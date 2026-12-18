@@ -63,5 +63,8 @@ int main(int argc, char *argv[])
             break;   // the window was closed with the X, so quit
         }
     }
+
+    // Give back the memory the record arrays were using
+    freeAllData();
     return 0;
 }

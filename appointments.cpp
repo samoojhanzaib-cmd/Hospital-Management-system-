@@ -47,20 +47,20 @@ int nextAppointmentId()
 
 string patientNameFor(int patientId)
 {
-    int index = findPatientIndex(patientId);
-    if (index == -1) {
+    Patient* patient = findPatient(patientId);
+    if (patient == nullptr) {
         return "Unknown patient";
     }
-    return patients[index].name;
+    return patient->name;
 }
 
 string doctorNameFor(int doctorId)
 {
-    int index = findDoctorIndex(doctorId);
-    if (index == -1) {
+    Doctor* doctor = findDoctor(doctorId);
+    if (doctor == nullptr) {
         return "Unknown doctor";
     }
-    return doctors[index].name;
+    return doctor->name;
 }
 
 // The checks that booking and rescheduling have in common: the doctor
@@ -116,10 +116,6 @@ bool bookAppointment(Appointment appointment, const string& now, string& error)
         error = "Appointment ID must be a number greater than zero.";
         return false;
     }
-    if (appointmentCount >= MAX_APPOINTMENTS) {
-        error = "The appointment list is full (" + to_string(MAX_APPOINTMENTS) + " appointments).";
-        return false;
-    }
     if (findAppointmentIndex(appointment.id) != -1) {
         error = "An appointment with ID " + to_string(appointment.id) + " already exists.";
         return false;
@@ -129,6 +125,12 @@ bool bookAppointment(Appointment appointment, const string& now, string& error)
         return false;
     }
     if (!checkSlot(appointment, now, error)) {
+        return false;
+    }
+
+    // Make sure the array has a free place. It grows if it is full.
+    if (!makeRoomForAppointment()) {
+        error = "The appointment list is full (" + to_string(MAX_APPOINTMENTS) + " appointments).";
         return false;
     }
 
@@ -147,26 +149,28 @@ bool bookAppointment(Appointment appointment, const string& now, string& error)
 bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
                            const string& newTime, const string& now, string& error)
 {
-    int index = findAppointmentIndex(id);
-    if (index == -1) {
+    // A pointer to the appointment in the array, or nullptr if it is not there
+    Appointment* current = findAppointment(id);
+    if (current == nullptr) {
         error = "No appointment with ID " + to_string(id) + " exists.";
         return false;
     }
-    if (appointments[index].status == STATUS_COMPLETED) {
+    if (current->status == STATUS_COMPLETED) {
         error = "Appointment " + to_string(id) + " is already completed and cannot be rescheduled.";
         return false;
     }
 
     // Make a copy with the new details and check the copy first. The real
     // appointment is only changed once we know the new slot is fine.
-    Appointment changed = appointments[index];
+    // *current means "the appointment that current points at".
+    Appointment changed = *current;
     changed.doctorId = newDoctorId;
     changed.date = trim(newDate);
     changed.time = trim(newTime);
 
-    if (changed.doctorId == appointments[index].doctorId &&
-        changed.date == appointments[index].date &&
-        changed.time == appointments[index].time) {
+    if (changed.doctorId == current->doctorId &&
+        changed.date == current->date &&
+        changed.time == current->time) {
         error = "Nothing changed: pick a different doctor, date or time.";
         return false;
     }
@@ -174,7 +178,8 @@ bool rescheduleAppointment(int id, int newDoctorId, const string& newDate,
         return false;
     }
 
-    appointments[index] = changed;
+    // Write the new details over the old ones, through the pointer
+    *current = changed;
 
     if (!saveAppointments()) {
         error = "The appointment was rescheduled, but appointments.txt could not be saved.";
@@ -211,23 +216,24 @@ bool cancelAppointment(int id, string& error)
 
 bool completeAppointment(int id, const string& today, string& error)
 {
-    int index = findAppointmentIndex(id);
-    if (index == -1) {
+    Appointment* appointment = findAppointment(id);
+    if (appointment == nullptr) {
         error = "No appointment with ID " + to_string(id) + " exists.";
         return false;
     }
-    if (appointments[index].status == STATUS_COMPLETED) {
+    if (appointment->status == STATUS_COMPLETED) {
         error = "Appointment " + to_string(id) + " is already marked as completed.";
         return false;
     }
     // You cannot finish an appointment that has not happened yet
-    if (appointments[index].date > today) {
-        error = "Appointment " + to_string(id) + " is on " + appointments[index].date +
+    if (appointment->date > today) {
+        error = "Appointment " + to_string(id) + " is on " + appointment->date +
                 ". It can only be marked as completed on or after that day.";
         return false;
     }
 
-    appointments[index].status = STATUS_COMPLETED;
+    // This changes the real record in the array, not a copy
+    appointment->status = STATUS_COMPLETED;
 
     if (!saveAppointments()) {
         error = "The appointment was updated, but appointments.txt could not be saved.";
@@ -250,6 +256,15 @@ string appointmentStatusText(const Appointment& appointment, const string& today
     return "Past";
 }
 
+// Swaps two whole numbers. It is given their addresses (pointers), so it
+// changes the caller's own variables, not copies of them.
+static void swapNumbers(int* first, int* second)
+{
+    int temp = *first;    // *first is the number that first points at
+    *first = *second;
+    *second = temp;
+}
+
 // Selection sort. On each pass we find the earliest appointment in the
 // part that is not sorted yet, and swap it to the front of that part.
 // Joining date and time ("2026-12-14" + "10:00") gives one string that
@@ -266,10 +281,8 @@ void sortByDateTime(int indexes[], int count)
             }
         }
 
-        // Swap the earliest one into position i
-        int temp = indexes[i];
-        indexes[i] = indexes[earliest];
-        indexes[earliest] = temp;
+        // Swap the earliest one into position i. & gives each one's address.
+        swapNumbers(&indexes[i], &indexes[earliest]);
     }
 }
 
@@ -286,14 +299,19 @@ int searchAppointments(int searchBy, const string& query, int results[])
     int found = 0;
     for (int i = 0; i < appointmentCount; i++) {
         bool match = false;
-        if (searchBy == SEARCH_APPOINTMENT_BY_ID) {
+        switch (searchBy) {
+        case SEARCH_APPOINTMENT_BY_ID:
             match = appointments[i].id == wantedId;
-        } else if (searchBy == SEARCH_APPOINTMENT_BY_PATIENT_ID) {
+            break;
+        case SEARCH_APPOINTMENT_BY_PATIENT_ID:
             match = appointments[i].patientId == wantedId;
-        } else if (searchBy == SEARCH_APPOINTMENT_BY_DOCTOR_ID) {
+            break;
+        case SEARCH_APPOINTMENT_BY_DOCTOR_ID:
             match = appointments[i].doctorId == wantedId;
-        } else {
+            break;
+        default:   // SEARCH_APPOINTMENT_BY_DATE
             match = appointments[i].date == text;
+            break;
         }
 
         if (match) {

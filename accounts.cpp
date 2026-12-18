@@ -64,24 +64,26 @@ bool checkLogin(int role, const string& user, const string& password, int& id, s
         return false;
     }
 
-    // Look the person up, then compare the password with the saved one
+    // Look the person up, then compare the password with the saved one.
+    // findDoctor() and findPatient() give a pointer to the record, or
+    // nullptr if nobody has that ID. -> reads a field through the pointer.
     if (role == ROLE_DOCTOR) {
-        int index = findDoctorIndex(number);
-        if (index == -1) {
+        Doctor* doctor = findDoctor(number);
+        if (doctor == nullptr) {
             error = "No doctor with ID " + to_string(number) + " exists.";
             return false;
         }
-        if (doctors[index].password != password) {
+        if (doctor->password != password) {
             error = "Wrong password.";
             return false;
         }
     } else {
-        int index = findPatientIndex(number);
-        if (index == -1) {
+        Patient* patient = findPatient(number);
+        if (patient == nullptr) {
             error = "No patient with ID " + to_string(number) + " exists.";
             return false;
         }
-        if (patients[index].password != password) {
+        if (patient->password != password) {
             error = "Wrong password.";
             return false;
         }

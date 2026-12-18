@@ -54,12 +54,13 @@ bool addDoctor(Doctor doctor, string& error)
     if (!validateDoctor(doctor, error)) {
         return false;
     }
-    if (doctorCount >= MAX_DOCTORS) {
-        error = "The doctor list is full (" + to_string(MAX_DOCTORS) + " doctors).";
-        return false;
-    }
     if (findDoctorIndex(doctor.id) != -1) {
         error = "A doctor with ID " + to_string(doctor.id) + " already exists.";
+        return false;
+    }
+    // Make sure the array has a free place. It grows if it is full.
+    if (!makeRoomForDoctor()) {
+        error = "The doctor list is full (" + to_string(MAX_DOCTORS) + " doctors).";
         return false;
     }
 
@@ -81,14 +82,15 @@ bool updateDoctor(Doctor doctor, string& error)
         return false;
     }
 
-    int index = findDoctorIndex(doctor.id);
-    if (index == -1) {
+    // A pointer to the doctor's record in the array
+    Doctor* existing = findDoctor(doctor.id);
+    if (existing == nullptr) {
         error = "No doctor with ID " + to_string(doctor.id) + " exists.";
         return false;
     }
 
-    // Replace the old record with the new one
-    doctors[index] = doctor;
+    // Replace the old record with the new one, through the pointer
+    *existing = doctor;
 
     if (!saveDoctors()) {
         error = "The doctor was updated, but doctors.txt could not be saved.";
@@ -176,12 +178,16 @@ int searchDoctors(int searchBy, const string& query, int results[])
     int found = 0;
     for (int i = 0; i < doctorCount; i++) {
         bool match = false;
-        if (searchBy == SEARCH_DOCTOR_BY_SPECIALIZATION) {
+        switch (searchBy) {
+        case SEARCH_DOCTOR_BY_SPECIALIZATION:
             match = containsIgnoreCase(doctors[i].specialization, text);
-        } else if (searchBy == SEARCH_DOCTOR_BY_NAME) {
+            break;
+        case SEARCH_DOCTOR_BY_NAME:
             match = containsIgnoreCase(doctors[i].name, text);
-        } else {
+            break;
+        default:   // SEARCH_DOCTOR_BY_ID
             match = doctors[i].id == wantedId;
+            break;
         }
 
         if (match) {

@@ -224,13 +224,6 @@ int main()
     check(!filesystem::exists(FOLDER + "/patients_backup.txt"), "no backup for a file with no damage");
     check(findDoctorIndex(202) != -1 && findAppointmentIndex(3001) != -1, "good lines after damage still load");
 
-    // ---- full arrays
-    doctorCount = MAX_DOCTORS;
-    Doctor extra = { 9999, "Dr. Extra", "ENT", "0300-1234567", "abcd" };
-    expectFail(addDoctor(extra, err), err, "doctor list full");
-    appointmentCount = MAX_APPOINTMENTS;
-    expectFail(bookAppointment({ 9999, 1, 105, "2026-12-31", "09:00", STATUS_BOOKED }, now, err), err, "appointment list full");
-
     // ---- passwords and login (reload fresh sample data first)
     startFresh();
     int id = -1;
@@ -331,6 +324,75 @@ int main()
     check(doctorNameFor(101) == "Dr. Sara Malik" && doctorNameFor(999) == "Unknown doctor", "doctor names");
     loadAllData();
     check(patientCount == 5 && appointmentCount == 4 && patients[4].age == 30, "patient changes saved");
+
+    // ---- dynamic memory: the arrays start with room for 10 and grow
+    startFresh();
+    check(patientCount == 5 && patientCapacity == START_CAPACITY, "patients array starts with room for 10");
+    Patient newPatient = { 0, "Extra Patient", 40, "Flu", "1234" };
+    bool allAdded = true;
+    for (int i = 0; i < 20; i++) {
+        newPatient.id = nextPatientId();
+        allAdded = addPatient(newPatient, err) && allAdded;
+    }
+    check(allAdded && patientCount == 25 && patientCapacity == 40, "array grew from 10 to 20 to 40");
+    check(patients[0].name == "Ali Raza" && patients[24].id == 25, "records kept when the array grew");
+    loadAllData();
+    check(patientCount == 25 && patients[24].id == 25, "grown list saved and loaded again");
+
+    Appointment more = { 0, 2, 101, "2026-12-20", "", STATUS_BOOKED };
+    const string times[8] = { "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30" };
+    allAdded = true;
+    for (int i = 0; i < 8; i++) {
+        more.id = nextAppointmentId();
+        more.time = times[i];
+        allAdded = bookAppointment(more, "2026-12-13 09:00", err) && allAdded;
+    }
+    check(allAdded && appointmentCount == 13 && appointmentCapacity == 20, "appointments array grew to 20");
+
+    // ---- the MAX_ limit still holds
+    for (int i = patientCount; i < MAX_PATIENTS; i++) {
+        newPatient.id = nextPatientId();
+        addPatient(newPatient, err);
+    }
+    check(patientCount == MAX_PATIENTS && patientCapacity == MAX_PATIENTS, "array grows up to the limit");
+    newPatient.id = nextPatientId();
+    expectFail(addPatient(newPatient, err), err, "add patient past the limit");
+    Doctor newDoctor = { 0, "Dr. Extra", "ENT", "0300-1234567", "abcd" };
+    while (doctorCount < MAX_DOCTORS) {
+        newDoctor.id = nextDoctorId();
+        addDoctor(newDoctor, err);
+    }
+    newDoctor.id = nextDoctorId();
+    expectFail(addDoctor(newDoctor, err), err, "doctor list full");
+    // Fill the appointments list: 48 half-hour slots a day, over five days
+    for (int i = 0; appointmentCount < MAX_APPOINTMENTS; i++) {
+        int minutes = (i % 48) * 30;
+        string hh = (minutes / 60 < 10 ? "0" : "") + to_string(minutes / 60);
+        more.id = nextAppointmentId();
+        more.date = "2027-01-0" + to_string(1 + i / 48);
+        more.time = hh + (minutes % 60 == 0 ? ":00" : ":30");
+        bookAppointment(more, "2026-12-13 09:00", err);
+    }
+    more.id = nextAppointmentId();
+    more.date = "2027-01-09";
+    expectFail(bookAppointment(more, "2026-12-13 09:00", err), err, "appointment list full");
+
+    // ---- pointers: findPatient() gives the address of the record
+    startFresh();
+    Patient* found = findPatient(3);
+    check(found != nullptr && found == &patients[2] && found->name == "Usman Tariq", "findPatient points at the record");
+    found->age = 53;
+    check(patients[2].age == 53, "changing through the pointer changes the array");
+    check(findPatient(999) == nullptr && findDoctor(999) == nullptr && findAppointment(1) == nullptr,
+          "missing records give nullptr");
+    Appointment* booked = findAppointment(1003);
+    check(booked != nullptr && booked->patientId == 4 && findDoctor(booked->doctorId)->name == "Dr. Hina Shah",
+          "pointer to appointment and its doctor");
+
+    // ---- giving the memory back
+    freeAllData();
+    check(patients == nullptr && doctors == nullptr && appointments == nullptr &&
+          patientCount == 0 && patientCapacity == 0, "freeAllData gives the memory back");
 
     cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;

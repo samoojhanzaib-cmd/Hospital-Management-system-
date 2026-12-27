@@ -54,12 +54,14 @@ bool addPatient(Patient patient, string& error)
     if (!validatePatient(patient, error)) {
         return false;
     }
-    if (patientCount >= MAX_PATIENTS) {
-        error = "The patient list is full (" + to_string(MAX_PATIENTS) + " patients).";
-        return false;
-    }
     if (findPatientIndex(patient.id) != -1) {
         error = "A patient with ID " + to_string(patient.id) + " already exists.";
+        return false;
+    }
+    // Make sure the array has a free place. If it is full, this makes a
+    // bigger array with new[] and moves the patients into it.
+    if (!makeRoomForPatient()) {
+        error = "The patient list is full (" + to_string(MAX_PATIENTS) + " patients).";
         return false;
     }
 
@@ -81,14 +83,16 @@ bool updatePatient(Patient patient, string& error)
         return false;
     }
 
-    int index = findPatientIndex(patient.id);
-    if (index == -1) {
+    // A pointer to the patient's record in the array, or nullptr
+    Patient* existing = findPatient(patient.id);
+    if (existing == nullptr) {
         error = "No patient with ID " + to_string(patient.id) + " exists.";
         return false;
     }
 
-    // Replace the old record with the new one
-    patients[index] = patient;
+    // Replace the old record with the new one. *existing is the record
+    // that the pointer points at, so this changes the array itself.
+    *existing = patient;
 
     if (!savePatients()) {
         error = "The patient was updated, but patients.txt could not be saved.";
@@ -176,12 +180,16 @@ int searchPatients(int searchBy, const string& query, int results[])
     int found = 0;
     for (int i = 0; i < patientCount; i++) {
         bool match = false;
-        if (searchBy == SEARCH_PATIENT_BY_NAME) {
+        switch (searchBy) {
+        case SEARCH_PATIENT_BY_NAME:
             match = containsIgnoreCase(patients[i].name, text);   // "ali" finds "Ali Raza"
-        } else if (searchBy == SEARCH_PATIENT_BY_DISEASE) {
+            break;
+        case SEARCH_PATIENT_BY_DISEASE:
             match = containsIgnoreCase(patients[i].disease, text);
-        } else {
+            break;
+        default:   // SEARCH_PATIENT_BY_ID
             match = patients[i].id == wantedId;
+            break;
         }
 
         if (match) {

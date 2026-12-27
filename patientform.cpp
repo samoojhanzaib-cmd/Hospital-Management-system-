@@ -4,19 +4,8 @@
 
 #include "patientform.h"
 
-#include <QFormLayout>
-#include <QGridLayout>
-#include <QVBoxLayout>
-
 #include "patients.h"
 #include "uihelpers.h"
-
-// Column numbers in the table
-const int COL_ID = 0;
-const int COL_NAME = 1;
-const int COL_AGE = 2;
-const int COL_DISEASE = 3;
-const int COL_UPCOMING = 4;
 
 PatientForm::PatientForm(QWidget *parent)
     : QWidget(parent)
@@ -39,13 +28,6 @@ QWidget *PatientForm::buildForm()
     diseaseEdit = new QLineEdit;
     passwordEdit = new QLineEdit;
 
-    // Object names let our test program find these boxes
-    idEdit->setObjectName("patientIdEdit");
-    nameEdit->setObjectName("patientNameEdit");
-    ageEdit->setObjectName("patientAgeEdit");
-    diseaseEdit->setObjectName("patientDiseaseEdit");
-    passwordEdit->setObjectName("patientPasswordEdit");
-
     // Each row of the form: a label on the left, a box on the right
     QFormLayout *form = new QFormLayout;
     form->addRow("Patient ID:", idEdit);
@@ -61,28 +43,14 @@ QWidget *PatientForm::buildForm()
     QPushButton *deleteButton = makeButton("Delete", "danger");
     QPushButton *clearButton = makeButton("Clear");
 
-    // Two rows of two buttons
-    QGridLayout *buttons = new QGridLayout;
-    buttons->addWidget(addButton, 0, 0);
-    buttons->addWidget(updateButton, 0, 1);
-    buttons->addWidget(deleteButton, 1, 0);
-    buttons->addWidget(clearButton, 1, 1);
-
-    // Put the title, the form and the buttons together in one white card
-    QFrame *card = makeCard();
-    card->setFixedWidth(340);
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Patient details", "sectionTitle"));
-    layout->addLayout(form);
-    layout->addLayout(buttons);
-    layout->addStretch(1);   // keeps the form at the top of the card
-
     // Tell Qt which function to run when each button is clicked
     connect(addButton, &QPushButton::clicked, this, &PatientForm::onAdd);
     connect(updateButton, &QPushButton::clicked, this, &PatientForm::onUpdate);
     connect(deleteButton, &QPushButton::clicked, this, &PatientForm::onDelete);
     connect(clearButton, &QPushButton::clicked, this, &PatientForm::onClear);
-    return card;
+
+    return makeFormCard("Patient details", 340, form,
+                        addButton, updateButton, deleteButton, clearButton);
 }
 
 QWidget *PatientForm::buildList()
@@ -92,68 +60,33 @@ QWidget *PatientForm::buildList()
     searchByBox->addItem("Name", SEARCH_PATIENT_BY_NAME);
     searchByBox->addItem("Disease", SEARCH_PATIENT_BY_DISEASE);
     searchByBox->addItem("Patient ID", SEARCH_PATIENT_BY_ID);
-    searchByBox->setObjectName("patientSearchByBox");
 
     searchEdit = new QLineEdit;
-    searchEdit->setObjectName("patientSearchEdit");
 
-    // The search row: [Search by] [text box] [Search] [Show All]
     QPushButton *searchButton = makeButton("Search");
     QPushButton *showAllButton = makeButton("Show All");
-
-    QHBoxLayout *searchRow = new QHBoxLayout;
-    searchRow->addWidget(new QLabel("Search by:"));
-    searchRow->addWidget(searchByBox);
-    searchRow->addWidget(searchEdit, 1);
-    searchRow->addWidget(searchButton);
-    searchRow->addWidget(showAllButton);
 
     // The table of patients. setUpTable() gives it its column titles and
     // makes the cells read-only (editing is done with the form instead).
     table = new QTableWidget;
-    table->setObjectName("patientTable");
     setUpTable(table, { "ID", "Name", "Age", "Disease", "Upcoming" });
 
-    // The title, the search row and the table go in the second card
-    QFrame *card = makeCard();
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->addWidget(makeLabel("Patients", "sectionTitle"));
-    layout->addLayout(searchRow);
-    layout->addWidget(table);
-
     connect(searchButton, &QPushButton::clicked, this, &PatientForm::onSearch);
-    connect(searchEdit, &QLineEdit::returnPressed, this, &PatientForm::onSearch);   // Enter key
     connect(showAllButton, &QPushButton::clicked, this, &PatientForm::onShowAll);
     connect(table, &QTableWidget::cellClicked, this, &PatientForm::onRowClicked);
-    return card;
+
+    return makeListCard("Patients", searchByBox, searchEdit, searchButton, showAllButton, table);
 }
 
 // Fills the table with the patients at these positions in the array
 void PatientForm::showRows(const int indexes[], int count)
 {
-    string today = todayText();
     table->setRowCount(count);
-
     for (int row = 0; row < count; row++) {
         const Patient &p = patients[indexes[row]];
-
-        // Count this patient's appointments from today onwards that are not
-        // done yet. Dates are YYYY-MM-DD, so ">=" on the strings works like
-        // on real dates.
-        int upcoming = 0;
-        for (int i = 0; i < appointmentCount; i++) {
-            if (appointments[i].patientId == p.id && appointments[i].date >= today &&
-                appointments[i].status == STATUS_BOOKED) {
-                upcoming++;
-            }
-        }
-
-        // One cell per column. Numbers have to be turned into text first.
-        setCell(table, row, COL_ID, QString::number(p.id));
-        setCell(table, row, COL_NAME, toQ(p.name));
-        setCell(table, row, COL_AGE, QString::number(p.age));
-        setCell(table, row, COL_DISEASE, toQ(p.disease));
-        setCell(table, row, COL_UPCOMING, QString::number(upcoming));
+        // One text per column. Numbers have to be turned into text first.
+        setRow(table, row, { QString::number(p.id), toQ(p.name), QString::number(p.age), toQ(p.disease),
+                             QString::number(countUpcoming(SEARCH_APPOINTMENT_BY_PATIENT_ID, p.id)) });
     }
 }
 
@@ -319,7 +252,7 @@ void PatientForm::onShowAll()
 // Clicking a row copies that patient into the form so it can be edited
 void PatientForm::onRowClicked(int row)
 {
-    int index = findPatientIndex(table->item(row, COL_ID)->text().toInt());
+    int index = findPatientIndex(table->item(row, 0)->text().toInt());
     if (index == -1) {
         return;
     }
